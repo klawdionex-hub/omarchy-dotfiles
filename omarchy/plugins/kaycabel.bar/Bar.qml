@@ -2338,11 +2338,18 @@ Item {
         }
 
         LeftModules {
+          id: leftModules
           window: barWindow
           pool: horizontalPool
           anchors.left: parent.left
           anchors.leftMargin: Style.space(8)
           anchors.verticalCenter: parent.verticalCenter
+          // Menú y escritorios (1, 2, 3...) invisibles hasta pasar el mouse.
+          opacity: leftHover.hovered ? 1 : 0
+          Behavior on opacity {
+            NumberAnimation { duration: Style.duration(160); easing.type: Easing.OutCubic }
+          }
+          HoverHandler { id: leftHover }
         }
 
         RightModules {
