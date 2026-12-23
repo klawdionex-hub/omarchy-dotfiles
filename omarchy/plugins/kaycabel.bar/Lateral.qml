@@ -155,6 +155,20 @@ Item {
     return Quickshell.iconPath("application-x-executable", true)
   }
 
+  // Ir a una ventana sin que Hyprland mande el cursor al centro de ella: se apaga
+  // el salto del cursor solo durante el cambio y se vuelve a prender después.
+  function irA(direccion) {
+    if (!direccion) return
+    Quickshell.execDetached(["hyprctl", "eval",
+      "hl.config({ cursor = { no_warps = true } }); hl.dispatch(hl.dsp.focus({ window = 'address:" + direccion + "' }))"])
+    restaurarSalto.restart()
+  }
+  Timer {
+    id: restaurarSalto
+    interval: 700
+    onTriggered: Quickshell.execDetached(["hyprctl", "eval", "hl.config({ cursor = { no_warps = false } })"])
+  }
+
   // Apps abiertas, una por app (la ventana más reciente al frente)
   readonly property var appsAbiertas: {
     var lista = Hyprland.toplevels ? Hyprland.toplevels.values : []
@@ -166,10 +180,12 @@ Item {
       var id = String(t.appId)
       if (!porId[id]) {
         var e = DesktopEntries.heuristicLookup(id)
-        porId[id] = { id: id, icono: e && e.icon ? e.icon : id, nombre: e && e.name ? e.name : id, ventanas: [] }
+        porId[id] = { id: id, icono: e && e.icon ? e.icon : id, nombre: e && e.name ? e.name : id, ventanas: [], direcciones: [] }
         grupos.push(porId[id])
       }
       porId[id].ventanas.push(t)
+      var dir = String(lista[i].address || "")
+      porId[id].direcciones.push(dir.indexOf("0x") === 0 ? dir : "0x" + dir)
     }
     return grupos
   }
@@ -325,7 +341,7 @@ Item {
                   var v = app.modelData.ventanas
                   var k = 0
                   for (var i = 0; i < v.length; i++) if (v[i].activated) { k = (i + 1) % v.length; break }
-                  v[k].activate()
+                  lateral.irA(app.modelData.direcciones[k])
                 }
               }
             }
