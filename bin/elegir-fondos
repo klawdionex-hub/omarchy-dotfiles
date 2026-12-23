@@ -1,0 +1,11 @@
+#!/bin/bash
+# Abre el selector de fondos solo con las imágenes indicadas.
+# Uso: elegir-fondos imagen1 imagen2 ...
+dir="$HOME/.cache/elegir-fondos"
+rm -rf "$dir"; mkdir -p "$dir"
+for f in "$@"; do ln -s "$(readlink -f "$f")" "$dir/$(basename "$f")"; done
+actual=$(readlink -f "$HOME/.local/state/omarchy/current/background")
+eleccion=$(omarchy-menu-images --show-labels --selected "$actual" "$dir")
+if [[ -n $eleccion ]]; then
+  omarchy theme bg set "$(readlink -f "$eleccion")"
+fi

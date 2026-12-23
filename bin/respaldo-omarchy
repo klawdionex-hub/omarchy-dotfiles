@@ -1,0 +1,52 @@
+#!/bin/bash
+# Respaldo del escritorio Omarchy en GitHub (repo público omarchy-dotfiles).
+# Copia la configuración actual al repo, revisa que no haya contraseñas ni
+# tokens y, si todo está limpio, hace commit y push.
+# Uso: respaldo-omarchy ["mensaje del cambio"]
+set -euo pipefail
+
+REPO="$HOME/Projects/omarchy-dotfiles"
+MENSAJE="${1:-Actualización del escritorio $(date '+%F %H:%M')}"
+
+[ -d "$REPO/.git" ] || { echo "No encuentro el repo en $REPO"; exit 1; }
+cd "$REPO"
+
+EXCLUIR=(--exclude '*.bak*' --exclude '*~' --exclude '__pycache__' --exclude '*.pyc')
+
+# Hyprland
+mkdir -p hypr
+rsync -a --delete "${EXCLUIR[@]}" --include '*.lua' --include '*.conf' --exclude '*' "$HOME/.config/hypr/" hypr/
+
+# Omarchy: configuración del shell y plugins propios (kaycabel.*)
+mkdir -p omarchy/plugins
+cp "$HOME/.config/omarchy/shell.json" omarchy/
+[ -f "$HOME/.config/omarchy/shell.toml" ] && cp "$HOME/.config/omarchy/shell.toml" omarchy/
+for p in "$HOME"/.config/omarchy/plugins/kaycabel.*; do
+  rsync -a --delete "${EXCLUIR[@]}" "$p/" "omarchy/plugins/$(basename "$p")/"
+done
+# Plugins que ya no existen se quitan del repo
+for p in omarchy/plugins/*; do
+  [ -e "$HOME/.config/omarchy/plugins/$(basename "$p")" ] || rm -rf "$p"
+done
+
+# Scripts del escritorio
+mkdir -p bin
+for s in escritorio-antes-del-marco escritorio-predeterminado elegir-fondos fondo-silksong respaldo-omarchy; do
+  [ -f "$HOME/.local/bin/$s" ] && cp "$HOME/.local/bin/$s" bin/
+done
+
+# Revisión de seguridad: nada que parezca contraseña, token o llave privada
+PATRON='(ghp_|gho_|github_pat_|glpat-|xox[abp]-|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|-----BEGIN [A-Z ]*PRIVATE KEY|(password|passwd|secret|api[_-]?key|token)[[:space:]]*[:=][[:space:]]*["'"'"']?[A-Za-z0-9/+_-]{8,})'
+if git ls-files --others --cached --exclude-standard -z -- . ':!bin/respaldo-omarchy' | xargs -0 grep -I -l -i -E "$PATRON" 2>/dev/null; then
+  echo "ALTO: esos archivos parecen tener contraseñas o tokens. No se subió nada."
+  exit 2
+fi
+
+git add -A
+if git diff --cached --quiet; then
+  echo "Sin cambios: el repo ya está al día."
+  exit 0
+fi
+git commit -q -m "$MENSAJE"
+git push -q -u origin main
+echo "Respaldo subido: $(git log -1 --format='%h %s')"

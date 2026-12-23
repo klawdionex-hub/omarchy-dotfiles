@@ -1,0 +1,9 @@
+#!/bin/sh
+# Espera a que Omarchy ponga su fondo (owe-background) y lanza el video encima
+for i in $(seq 1 60); do
+  hyprctl layers 2>/dev/null | grep -q 'namespace: owe-background' && break
+  sleep 1
+done
+sleep 2
+pkill -x mpvpaper
+exec mpvpaper -f -o "no-audio loop hwdec=auto" "*" "$HOME/Videos/Fondos/hornet-citadel-silksong-ligero.mp4"

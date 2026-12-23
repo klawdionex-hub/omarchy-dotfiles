@@ -1,0 +1,16 @@
+#!/bin/bash
+# Regresa el escritorio a como estaba el 2026-12-22, antes del marco con esquinas redondeadas.
+set -e
+D=~/.escritorio-respaldos/antes-del-marco-2026-12-22
+source <(grep = "$D/estado.txt")
+R=~/.escritorio-respaldos/antes-de-restaurar-$(date +%F_%H%M%S).tar.gz
+cd ~ && tar czf "$R" .config/hypr .config/omarchy .config/uwsm .config/foot .config/autostart .config/mimeapps.list .config/starship.toml .config/gtk-3.0 .config/fontconfig .config/hyprland-mimeapps.list 2>/dev/null || true
+echo "Respaldo del estado actual: $R"
+# Quita lo que se agregó después (plugins nuevos) y restaura
+for p in ~/.config/omarchy/plugins/*; do tar tzf "$D/configs.tar.gz" ".config/omarchy/plugins/$(basename "$p")/" >/dev/null 2>&1 || mv "$p" ~/.escritorio-respaldos/"$(basename "$p")-quitado-$(date +%s)"; done
+tar tzf "$D/configs.tar.gz" .config/omarchy/shell.toml >/dev/null 2>&1 || { [ -f ~/.config/omarchy/shell.toml ] && mv ~/.config/omarchy/shell.toml ~/.escritorio-respaldos/shell.toml-quitado-$(date +%s); }
+tar xzf "$D/configs.tar.gz" -C ~
+omarchy theme set "$tema"; omarchy theme bg set "$fondo"
+omarchy font set "$fuente" || true; omarchy icons set "$iconos" || true
+hyprctl reload >/dev/null; omarchy restart shell || true
+echo "Escritorio restaurado a antes del marco."

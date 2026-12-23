@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "kaycabel.sesion",
+  "name": "Sesión",
+  "version": "1.0.0",
+  "author": "kaycabel",
+  "description": "Panel de sesión estilo Caelestia a la derecha (cerrar sesión, apagar, suspender, reiniciar). Abrir: omarchy-shell shell toggle kaycabel.sesion",
+  "kinds": ["panel"],
+  "entryPoints": { "panel": "Panel.qml" }
+}

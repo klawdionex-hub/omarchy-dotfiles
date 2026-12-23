@@ -1,0 +1,5 @@
+# Ajustes propios del shell (2026-12-22): paneles de la barra de vidrio, sin borde,
+# con el mismo tono que la barra Glassy (35 % de negro sobre el fondo difuminado).
+[popups]
+background-alpha = 0.35
+border-width = 0

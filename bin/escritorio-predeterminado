@@ -1,0 +1,21 @@
+#!/bin/bash
+# Restaura el escritorio guardado como predeterminado (2026-12-20).
+set -e
+D=~/.escritorio-predeterminado
+source <(grep = "$D/estado.txt")
+# 1) Respaldo del estado actual antes de tocar nada
+R="$D/respaldos/antes-de-restaurar-$(date +%F_%H%M%S).tar.gz"
+mkdir -p "$D/respaldos"
+cd ~ && tar czf "$R" .config/hypr .config/omarchy .config/uwsm .config/foot .config/autostart .config/mimeapps.list .config/starship.toml .config/gtk-3.0 .config/fontconfig .config/hyprland-mimeapps.list 2>/dev/null || true
+echo "Respaldo del estado actual: $R"
+# 2) Restaurar archivos de configuración
+tar xzf "$D/configs.tar.gz" -C ~
+# 3) Tema, fondo, fuente e íconos
+omarchy theme set "$tema"
+omarchy theme bg set "$fondo"
+omarchy font set "$fuente" || true
+omarchy icons set "$iconos" || true
+# 4) Recargar
+hyprctl reload >/dev/null
+omarchy restart shell || true
+echo "Escritorio predeterminado restaurado."

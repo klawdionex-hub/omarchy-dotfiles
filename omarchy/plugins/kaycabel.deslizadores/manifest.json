@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "kaycabel.deslizadores",
+  "name": "Deslizadores",
+  "version": "1.0.0",
+  "author": "kaycabel",
+  "description": "Volumen y brillo en un panel de vidrio que sale de la orilla derecha al llevar el mouse ahí (estilo Caelestia)",
+  "kinds": ["service"],
+  "entryPoints": { "service": "Deslizadores.qml" }
+}

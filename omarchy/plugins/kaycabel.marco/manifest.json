@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "kaycabel.marco",
+  "name": "Marco",
+  "version": "1.0.0",
+  "author": "kaycabel",
+  "description": "Marco alrededor de la pantalla, unido a la barra, con esquinas redondeadas por dentro",
+  "kinds": ["service"],
+  "entryPoints": { "service": "Marco.qml" }
+}
