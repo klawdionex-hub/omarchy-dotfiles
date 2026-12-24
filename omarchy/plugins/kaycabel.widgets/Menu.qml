@@ -532,7 +532,7 @@ Item {
           }
           OpcionSub {
             icono: "\u{F0DCF}"; nombre: "Agregar videos…"
-            onPulsado: { menu.w.menuAbierto = false; menu.ejecutar(["sh", "-c", "mkdir -p \"$HOME/Videos/Fondos\" && xdg-open \"$HOME/Videos/Fondos\""]) }
+            onPulsado: { menu.w.menuAbierto = false; menu.ejecutar(["setsid", "-f", menu.home + "/.local/bin/agregar-video-fondo"]) }
           }
           OpcionSub {
             icono: "\u{F02E9}"; nombre: "Volver a imagen fija"
