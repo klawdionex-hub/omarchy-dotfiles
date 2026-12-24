@@ -27,24 +27,27 @@ Item {
   property string fondoActual: ""
   property var todosFondos: []
   property var carrusel: []
+  property var fondosNuevos: []   // los agregados desde archivos salen primero
   function armarCarrusel() {
-    var l = todosFondos.filter(function(p) { return p !== fondoActual })
+    var nuevos = fondosNuevos.filter(function(p) { return p !== fondoActual })
+    var l = todosFondos.filter(function(p) { return p !== fondoActual && nuevos.indexOf(p) < 0 })
     for (var i = l.length - 1; i > 0; i--) {
       var j = Math.floor(Math.random() * (i + 1))
       var t = l[i]; l[i] = l[j]; l[j] = t
     }
-    l = l.slice(0, 60)   // la lista crea solo las miniaturas que se ven
+    l = nuevos.concat(l.slice(0, 60))   // la lista crea solo las miniaturas que se ven
     if (fondoActual !== "" && /\.(jpe?g|png|webp)$/i.test(fondoActual)) l.unshift(fondoActual)
     carrusel = l
   }
   Process {
     id: leerFondos
-    command: ["sh", "-c", "readlink -f \"$HOME/.local/state/omarchy/current/background\"; echo ---; find \"$HOME/Pictures/Fondos\" -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \\) -not -path '*/intros/*' | head -400"]
+    command: ["sh", "-c", "readlink -f \"$HOME/.local/state/omarchy/current/background\"; echo ---; find \"$HOME/Pictures/Fondos\" -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \\) -not -path '*/intros/*' | head -400; echo ---; while IFS= read -r f; do [ -f \"$f\" ] && echo \"$f\"; done < \"$HOME/.local/state/kaycabel-widgets/fondos-nuevos.txt\" 2>/dev/null"]
     stdout: StdioCollector {
       onStreamFinished: {
         var partes = String(text).split("---\n")
         menu.fondoActual = (partes[0] || "").trim()
         menu.todosFondos = (partes[1] || "").split("\n").filter(function(s) { return s.length > 0 && s.length < 1000 })
+        menu.fondosNuevos = (partes[2] || "").split("\n").filter(function(s) { return s.length > 0 && s.length < 1000 })
         menu.armarCarrusel()
       }
     }
@@ -389,6 +392,13 @@ Item {
             onPulsado: {
               menu.w.menuAbierto = false
               menu.ejecutar(["sh", "-c", "find \"$HOME/Pictures/Fondos\" -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \\) -not -path '*/intros/*' -print0 | xargs -0 setsid -f \"$HOME/.local/bin/elegir-fondos\""])
+            }
+          }
+          OpcionSub {
+            icono: "\u{F0EDC}"; nombre: "Agregar desde archivos"
+            onPulsado: {
+              menu.w.menuAbierto = false
+              menu.ejecutar(["setsid", "-f", menu.home + "/.local/bin/agregar-fondos"])
             }
           }
           OpcionSub {
