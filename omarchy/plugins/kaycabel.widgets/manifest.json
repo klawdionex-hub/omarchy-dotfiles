@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "kaycabel.widgets",
+  "name": "Widgets del escritorio",
+  "version": "0.1.0",
+  "author": "kaycabel",
+  "description": "Widgets sobre el fondo (reloj y calendario), arrastrables, estilo vidrio blanco/gris. Ideas tomadas de end4-pC (pctrade, GPL-3.0), basado en illogical-impulse de end-4.",
+  "kinds": ["service"],
+  "entryPoints": { "service": "Widgets.qml" }
+}
