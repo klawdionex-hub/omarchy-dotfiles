@@ -602,7 +602,8 @@ Item {
               { clave: "musica", nombre: "Música", icono: "\u{F075A}" },
               { clave: "recursos", nombre: "Recursos", icono: "\u{F0EE0}" },
               { clave: "notas", nombre: "Notas", icono: "\u{F0219}" },
-              { clave: "pendientes", nombre: "Pendientes", icono: "\u{F0C52}" }
+              { clave: "pendientes", nombre: "Pendientes", icono: "\u{F0C52}" },
+              { clave: "visualizador", nombre: "Visualizador", icono: "\u{F0EA2}" }
             ]
             Interruptor {
               required property var modelData

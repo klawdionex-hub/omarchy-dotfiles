@@ -102,7 +102,8 @@ Item {
     musica:     { x: 1006, y: 60 },
     recursos:   { x: 1006, y: 186 },
     notas:      { x: 1006, y: 296 },
-    pendientes: { x: 694,  y: 296 }
+    pendientes: { x: 694,  y: 296 },
+    visualizador: { x: 530, y: 62 }
   })
   property var posiciones: porDefecto
   property bool cargado: false
@@ -200,6 +201,14 @@ Item {
         root.sistema = r
       }
     }
+  }
+
+  // ---- ¿Está instalado cava? (para el visualizador) ----
+  property bool hayCava: false
+  Process {
+    running: true
+    command: ["sh", "-c", "command -v cava >/dev/null && echo si"]
+    stdout: StdioCollector { onStreamFinished: root.hayCava = String(text).indexOf("si") === 0 }
   }
 
   // ---- Notas ----
@@ -322,7 +331,8 @@ Item {
           Region { item: wMusica.visible ? wMusica : null },
           Region { item: wRecursos.visible ? wRecursos : null },
           Region { item: wNotas.visible ? wNotas : null },
-          Region { item: wPendientes.visible ? wPendientes : null }
+          Region { item: wPendientes.visible ? wPendientes : null },
+          Region { item: wVisualizador.visible ? wVisualizador : null }
         ]
       }
 
@@ -335,6 +345,7 @@ Item {
         Recursos { id: wRecursos; w: root }
         Notas { id: wNotas; w: root }
         Pendientes { id: wPendientes; w: root }
+        Visualizador { id: wVisualizador; w: root }
       }
     }
   }
