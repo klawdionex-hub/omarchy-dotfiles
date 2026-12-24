@@ -255,13 +255,42 @@ Item {
           }
         }
 
+        // Botón de personalización (2026-12-23): abre el menú de fondos, estilo y
+        // widgets del plugin kaycabel.widgets (como el de end4-pC).
+        Item {
+          id: botonMenu
+          anchors { top: parent.top; topMargin: 8; horizontalCenter: parent.horizontalCenter }
+          width: 28; height: 28
+          Rectangle {
+            anchors.fill: parent
+            radius: 14
+            color: menuArea.containsMouse ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(1, 1, 1, 0.10)
+            Behavior on color { ColorAnimation { duration: Style.duration(120) } }
+          }
+          Text {
+            anchors.centerIn: parent
+            textFormat: Text.PlainText
+            text: "\u{F0279}"
+            color: lateral.bar.foreground
+            font.family: lateral.bar.fontFamily
+            font.pixelSize: 15
+          }
+          MouseArea {
+            id: menuArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: Quickshell.execDetached(["omarchy-shell", "-q", "kaycabel.widgets", "toggle"])
+          }
+        }
+
         // Canción en vertical (de arriba hacia abajo), como en Caelestia. Clic: pestaña Música del tablero.
         Item {
           id: zonaCancion
           visible: lateral.textoCancion !== ""
-          anchors { top: parent.top; topMargin: 14; horizontalCenter: parent.horizontalCenter }
+          anchors { top: botonMenu.bottom; topMargin: 10; horizontalCenter: parent.horizontalCenter }
           width: lateral.grosor
-          readonly property real largoMax: Math.max(40, (apps.visible ? apps.y : iconos.y) - 28)
+          readonly property real largoMax: Math.max(40, (apps.visible ? apps.y : iconos.y) - 28 - 38)
           height: Math.min(largoMax, textoMedido.implicitWidth)
           Text {
             id: textoMedido

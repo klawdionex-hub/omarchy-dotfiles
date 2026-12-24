@@ -10,7 +10,8 @@ Item {
   required property string nombre
 
   readonly property var pos: w.posiciones[nombre] || w.porDefecto[nombre]
-  readonly property bool seVe: w.cargado && !w.tapado(arr.x, arr.y, arr.width, arr.height, w.ventanas)
+  visible: !w.ocultos[nombre]
+  readonly property bool seVe: visible && w.cargado && !w.tapado(arr.x, arr.y, arr.width, arr.height, w.ventanas)
 
   function limiteX(v) { return Math.max(0, Math.min(v, (parent ? parent.width : 9999) - width)) }
   function limiteY(v) { return Math.max(0, Math.min(v, (parent ? parent.height : 9999) - height)) }
@@ -24,6 +25,7 @@ Item {
     id: raton
     anchors.fill: parent
     z: -1
+    enabled: !arr.w.bloqueados
     cursorShape: drag.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor
     drag.target: arr
     drag.minimumX: 0

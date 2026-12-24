@@ -250,6 +250,48 @@ Item {
     guardarPendientes(l)
   }
 
+  // ---- Ajustes de los widgets: cuáles se ocultan y si están fijos ----
+  property var ocultos: ({})
+  property bool bloqueados: false
+  FileView {
+    id: archivoAjustes
+    path: root.carpeta + "/ajustes.json"
+    printErrors: false
+    onLoaded: {
+      try {
+        var d = JSON.parse(archivoAjustes.text())
+        var o = {}
+        if (d.ocultos) for (var k in root.porDefecto) if (d.ocultos[k] === true) o[k] = true
+        root.ocultos = o
+        root.bloqueados = d.bloqueados === true
+      } catch (e) {
+        console.log("[kaycabel.widgets] ajustes ilegibles")
+      }
+    }
+  }
+  function guardarAjustes() {
+    archivoAjustes.setText(JSON.stringify({ ocultos: root.ocultos, bloqueados: root.bloqueados }, null, 2) + "\n")
+  }
+  function ponerOculto(nombre, oculto) {
+    var o = {}
+    for (var k in root.ocultos) if (root.ocultos[k]) o[k] = true
+    if (oculto) o[nombre] = true
+    else delete o[nombre]
+    root.ocultos = o
+    guardarAjustes()
+  }
+  function ponerBloqueo(b) { root.bloqueados = b; guardarAjustes() }
+
+  // ---- Menú de personalización (lo abre el botón de la barra lateral) ----
+  property bool menuAbierto: false
+  Menu { w: root }
+  ShellIpc {
+    target: "kaycabel.widgets"
+    function toggle() { root.menuAbierto = !root.menuAbierto }
+    function open() { root.menuAbierto = true }
+    function close() { root.menuAbierto = false }
+  }
+
   // ---- Ventana con los widgets ----
   Variants {
     model: Quickshell.screens
@@ -269,13 +311,13 @@ Item {
       // Solo los widgets reciben el mouse; el resto del escritorio queda libre
       mask: Region {
         regions: [
-          Region { item: wReloj },
-          Region { item: wCalendario },
-          Region { item: wClima },
-          Region { item: wMusica },
-          Region { item: wRecursos },
-          Region { item: wNotas },
-          Region { item: wPendientes }
+          Region { item: wReloj.visible ? wReloj : null },
+          Region { item: wCalendario.visible ? wCalendario : null },
+          Region { item: wClima.visible ? wClima : null },
+          Region { item: wMusica.visible ? wMusica : null },
+          Region { item: wRecursos.visible ? wRecursos : null },
+          Region { item: wNotas.visible ? wNotas : null },
+          Region { item: wPendientes.visible ? wPendientes : null }
         ]
       }
 
