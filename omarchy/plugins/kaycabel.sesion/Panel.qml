@@ -34,6 +34,8 @@ Item {
   ]
   property int elegido: 0
 
+  Imagenes { id: imagenes }
+
   function open(payloadJson) {
     root.elegido = 0
     root.opened = true
@@ -187,14 +189,24 @@ Item {
             Item {
               visible: !!celda.accion.imagen
               anchors.fill: parent
-              AnimatedImage {
-                id: foto
-                anchors.fill: parent
-                source: Qt.resolvedUrl("imagen.jpg")
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                visible: false
-                layer.enabled: true
+              HoverHandler { id: sobreFoto }
+              // Se crea una imagen nueva en cada cambio: si se reutiliza, el GIF nuevo se queda quieto
+              Repeater {
+                model: [imagenes.ruta("sesion", Qt.resolvedUrl("imagen.jpg")).toString()]
+                AnimatedImage {
+                  required property string modelData
+                  anchors.fill: parent
+                  source: modelData
+                  fillMode: Image.PreserveAspectCrop
+                  asynchronous: true
+                  playing: true
+                  // Si antes hubo una foto fija, Qt apaga la animación y no la vuelve a prender
+                  onFrameCountChanged: if (frameCount > 1) playing = true
+                  onPlayingChanged: if (!playing && frameCount > 1) playing = true
+                  // La máscara va como efecto de la propia imagen: así el GIF sigue moviéndose
+                  layer.enabled: true
+                  layer.effect: MultiEffect { maskEnabled: true; maskSource: mascara }
+                }
               }
               Rectangle {
                 id: mascara
@@ -203,11 +215,10 @@ Item {
                 visible: false
                 layer.enabled: true
               }
-              MultiEffect {
-                anchors.fill: parent
-                source: foto
-                maskEnabled: true
-                maskSource: mascara
+              Lapiz {
+                anchors { right: parent.right; top: parent.top; margins: -6 }
+                mostrar: sobreFoto.hovered
+                onPulsado: { root.close(); imagenes.cambiar("sesion", "Panel de apagado") }
               }
             }
           }

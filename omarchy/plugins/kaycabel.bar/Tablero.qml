@@ -360,21 +360,46 @@ Item {
   }
 
   component Redonda: Item {
+    id: red
     property url fuenteImagen
     property real redondeo: width / 2
-    Image {
-      id: img
-      anchors.fill: parent
-      source: parent.fuenteImagen
-      fillMode: Image.PreserveAspectCrop
-      asynchronous: true
-      visible: false
-      layer.enabled: true
+    property string lugar: ""        // si tiene lugar, sale el lapicito para cambiarla
+    property string nombreLugar: ""
+    property bool cambiable: lugar !== ""
+    HoverHandler { id: sobreRed; enabled: red.cambiable }
+    property bool lista: false
+    // Se crea una imagen nueva en cada cambio: si se reutiliza, el GIF nuevo se queda quieto
+    Repeater {
+      model: [red.fuenteImagen.toString()]
+      AnimatedImage {
+        required property string modelData
+        anchors.fill: parent
+        source: modelData
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+        playing: true
+        // Si antes hubo una foto fija, Qt apaga la animación y no la vuelve a prender
+        onFrameCountChanged: if (frameCount > 1) playing = true
+        onPlayingChanged: if (!playing && frameCount > 1) playing = true
+        opacity: status === Image.Ready ? 1 : 0
+        onStatusChanged: red.lista = status === Image.Ready
+        // La máscara va como efecto de la propia imagen: así el GIF sigue moviéndose
+        layer.enabled: true
+        layer.effect: MultiEffect { maskEnabled: true; maskSource: msk }
+      }
     }
     Rectangle { id: msk; anchors.fill: parent; radius: parent.redondeo; visible: false; layer.enabled: true }
-    MultiEffect { anchors.fill: parent; source: img; maskEnabled: true; maskSource: msk; visible: img.status === Image.Ready }
-    Rectangle { anchors.fill: parent; radius: parent.redondeo; color: tablero.tarjeta; visible: img.status !== Image.Ready }
+    Rectangle { anchors.fill: parent; radius: parent.redondeo; color: tablero.tarjeta; visible: !red.lista }
+    Lapiz {
+      visible: red.cambiable && opacity > 0.01
+      x: red.redondeo >= red.width / 2 ? red.width * 0.85 - width / 2 : red.width - width - 6
+      y: red.redondeo >= red.width / 2 ? red.height * 0.15 - height / 2 : 6
+      mostrar: sobreRed.hovered
+      onPulsado: { tablero.abierto = false; imagenes.cambiar(red.lugar, red.nombreLugar) }
+    }
   }
+
+  Imagenes { id: imagenes }
 
   component BotonIcono: Item {
     id: bi
@@ -472,7 +497,7 @@ Item {
     Tarjeta {
       id: tUsuario
       x: tClima.width + pt.g; y: 0; width: 290; height: pt.altoArriba
-      Redonda { id: avatar; x: 12; anchors.verticalCenter: parent.verticalCenter; width: 58; height: 58; fuenteImagen: Qt.resolvedUrl("tablero-avatar.jpg") }
+      Redonda { id: avatar; x: 12; anchors.verticalCenter: parent.verticalCenter; width: 58; height: 58; fuenteImagen: imagenes.ruta("avatar", Qt.resolvedUrl("tablero-avatar.jpg")); lugar: "avatar"; nombreLugar: "Tu foto del tablero" }
       Column {
         anchors { left: avatar.right; leftMargin: 14; verticalCenter: parent.verticalCenter }
         spacing: 3
@@ -551,7 +576,7 @@ Item {
       Column {
         anchors.centerIn: parent; spacing: 6
         width: parent.width - 20
-        Redonda { anchors.horizontalCenter: parent.horizontalCenter; width: 96; height: 96; fuenteImagen: tablero.musica && tablero.musica.trackArtUrl ? tablero.musica.trackArtUrl : Qt.resolvedUrl("tablero-musica.jpg") }
+        Redonda { anchors.horizontalCenter: parent.horizontalCenter; width: 96; height: 96; fuenteImagen: tablero.musica && tablero.musica.trackArtUrl ? tablero.musica.trackArtUrl : imagenes.ruta("tablero-musica", Qt.resolvedUrl("tablero-musica.jpg")); lugar: "tablero-musica"; nombreLugar: "Música del tablero (sin canción)"; cambiable: !(tablero.musica && tablero.musica.trackArtUrl) }
         Texto { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: tablero.musica ? (tablero.musica.trackTitle || "Sin título") : "Nada sonando"; font.bold: true }
         Texto { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: tablero.musica ? (tablero.musica.trackArtist || "") : ""; color: tablero.textoTenue; font.pixelSize: 11 }
         Row {
@@ -589,7 +614,7 @@ Item {
           transformOrigin: Item.Center
         }
       }
-      Redonda { anchors.centerIn: parent; width: 124; height: 124; fuenteImagen: pm.m && pm.m.trackArtUrl ? pm.m.trackArtUrl : Qt.resolvedUrl("tablero-musica.jpg") }
+      Redonda { anchors.centerIn: parent; width: 124; height: 124; fuenteImagen: pm.m && pm.m.trackArtUrl ? pm.m.trackArtUrl : imagenes.ruta("musica-disco", Qt.resolvedUrl("tablero-musica.jpg")); lugar: "musica-disco"; nombreLugar: "Disco de la pestaña Música (sin canción)"; cambiable: !(pm.m && pm.m.trackArtUrl) }
     }
     Column {
       id: infoMusica
@@ -637,7 +662,8 @@ Item {
     Redonda {
       anchors { left: infoMusica.right; leftMargin: 36; verticalCenter: parent.verticalCenter }
       width: 150; height: 150; redondeo: 24
-      fuenteImagen: Qt.resolvedUrl("tablero-musica.jpg")
+      fuenteImagen: imagenes.ruta("musica-lado", Qt.resolvedUrl("tablero-musica.jpg"))
+      lugar: "musica-lado"; nombreLugar: "Imagen de la pestaña Música"
     }
   }
 

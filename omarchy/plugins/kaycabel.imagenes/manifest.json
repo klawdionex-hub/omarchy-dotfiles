@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "kaycabel.imagenes",
+  "name": "Imágenes",
+  "version": "1.0.0",
+  "author": "kaycabel",
+  "description": "Ventanita de vidrio para cambiar la monita, el avatar y las imágenes de música por GIFs o fotos de ~/Pictures/GIFs. La abre el lapicito: omarchy-shell shell summon kaycabel.imagenes '{\"lugar\":\"sesion\",\"nombre\":\"Panel de apagado\"}'",
+  "kinds": ["panel"],
+  "entryPoints": { "panel": "Panel.qml" }
+}

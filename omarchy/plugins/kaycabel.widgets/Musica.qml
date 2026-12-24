@@ -42,27 +42,40 @@ Arrastrable {
     id: portada
     x: 13; y: 13
     width: 86; height: 86
-    Image {
-      id: img
-      anchors.fill: parent
-      source: mus.p && mus.p.trackArtUrl ? mus.p.trackArtUrl : "file://" + Quickshell.env("HOME") + "/.config/omarchy/plugins/kaycabel.bar/tablero-musica.jpg"
-      sourceSize: Qt.size(172, 172)
-      fillMode: Image.PreserveAspectCrop
-      asynchronous: true
-      visible: false
-      layer.enabled: true
+    HoverHandler { id: sobrePortada }
+    property bool lista: false
+    // Se crea una imagen nueva en cada cambio: si se reutiliza, el GIF nuevo se queda quieto
+    Repeater {
+      model: [String(mus.p && mus.p.trackArtUrl ? mus.p.trackArtUrl : imagenes.ruta("widget-musica", "file://" + Quickshell.env("HOME") + "/.config/omarchy/plugins/kaycabel.bar/tablero-musica.jpg"))]
+      AnimatedImage {
+        required property string modelData
+        anchors.fill: parent
+        source: modelData
+        sourceSize: Qt.size(172, 172)
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+        playing: true
+        // Si antes hubo una foto fija, Qt apaga la animación y no la vuelve a prender
+        onFrameCountChanged: if (frameCount > 1) playing = true
+        onPlayingChanged: if (!playing && frameCount > 1) playing = true
+        opacity: status === Image.Ready ? (mus.p ? 1 : 0.5) : 0
+        onStatusChanged: portada.lista = status === Image.Ready
+        // La máscara va como efecto de la propia imagen: así el GIF sigue moviéndose
+        layer.enabled: true
+        layer.effect: MultiEffect { maskEnabled: true; maskSource: msk }
+      }
     }
     Rectangle { id: msk; anchors.fill: parent; radius: 14; visible: false; layer.enabled: true }
-    MultiEffect {
-      anchors.fill: parent
-      source: img
-      maskEnabled: true
-      maskSource: msk
-      opacity: mus.p ? 1 : 0.5
-      visible: img.status === Image.Ready
+    Rectangle { anchors.fill: parent; radius: 14; color: Qt.rgba(1, 1, 1, 0.06); visible: !portada.lista }
+    Lapiz {
+      x: parent.width - width - 4; y: 4
+      visible: !(mus.p && mus.p.trackArtUrl) && opacity > 0.01
+      mostrar: sobrePortada.hovered
+      onPulsado: imagenes.cambiar("widget-musica", "Widget de música (sin canción)")
     }
-    Rectangle { anchors.fill: parent; radius: 14; color: Qt.rgba(1, 1, 1, 0.06); visible: img.status !== Image.Ready }
   }
+
+  Imagenes { id: imagenes }
 
   Column {
     x: portada.x + portada.width + 14
