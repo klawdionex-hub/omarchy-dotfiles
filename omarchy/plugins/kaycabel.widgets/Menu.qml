@@ -23,7 +23,7 @@ Item {
   readonly property string home: Quickshell.env("HOME")
   readonly property string carpetaFondos: home + "/Pictures/Fondos"
 
-  // ---- Fondos para el carrusel: el actual y 7 al azar de ~/Pictures/Fondos ----
+  // ---- Fondos para el carrusel: el actual primero y luego todos al azar ----
   property string fondoActual: ""
   property var todosFondos: []
   property var carrusel: []
@@ -33,7 +33,7 @@ Item {
       var j = Math.floor(Math.random() * (i + 1))
       var t = l[i]; l[i] = l[j]; l[j] = t
     }
-    l = l.slice(0, 7)
+    l = l.slice(0, 60)   // la lista crea solo las miniaturas que se ven
     if (fondoActual !== "" && /\.(jpe?g|png|webp)$/i.test(fondoActual)) l.unshift(fondoActual)
     carrusel = l
   }
@@ -65,6 +65,67 @@ Item {
     }
   }
 
+  // ---- Fondos animados (los reproduce OWE, el motor de video de Omarchy) ----
+  property var videos: []          // [{ ruta, mini }]
+  Process {
+    id: leerVideos
+    command: [Qt.resolvedUrl("videos.sh").toString().replace("file://", "")]
+    stdout: StdioCollector {
+      onStreamFinished: {
+        var l = []
+        String(text).split("\n").forEach(function(r) {
+          var p = r.split("|")
+          if (p.length === 2 && p[0].charAt(0) === "/" && p[0].length < 1000) l.push({ ruta: p[0], mini: p[1] })
+        })
+        menu.videos = l
+      }
+    }
+  }
+  // Ajustes de ahorro de OWE (~/.config/owe/config.toml)
+  property var owe: ({ fullscreen: true, ventanas: false, bateria: "play" })
+  property bool oweConfigExiste: false
+  Process {
+    id: leerOwe
+    command: ["sh", "-c", "test -f \"$HOME/.config/owe/config.toml\" && echo si || echo no; owe config"]
+    stdout: StdioCollector {
+      onStreamFinished: {
+        var t = String(text)
+        menu.oweConfigExiste = t.indexOf("si") === 0
+        try {
+          var j = JSON.parse(t.slice(t.indexOf("{")))
+          menu.owe = { fullscreen: j.pause_fullscreen !== false, ventanas: j.pause_occupied_workspace === true, bateria: String(j.battery_mode || "play") }
+        } catch (e) {}
+      }
+    }
+  }
+  function guardarOwe(o) {
+    menu.owe = o
+    menu.oweConfigExiste = true
+    var modo = ["play", "pause", "poster"].indexOf(o.bateria) >= 0 ? o.bateria : "poster"
+    var toml = "# Escrito por el menú de personalización (kaycabel.widgets).\n"
+      + "# Ejemplo completo: /usr/share/doc/owe/config.toml.example\n"
+      + "[pause]\n"
+      + "fullscreen = " + (o.fullscreen ? "true" : "false") + "\n"
+      + "occupied_workspace = " + (o.ventanas ? "true" : "false") + "\n"
+      + "battery_poster = " + (modo === "poster" ? "true" : "false") + "\n"
+      + "battery_mode = \"" + modo + "\"\n"
+      + "blocklist = [\"steam\", \"osu!\"]\n"
+    ejecutar(["sh", "-c", "mkdir -p \"$HOME/.config/owe\" && f=\"$HOME/.config/owe/config.toml\" && { [ -f \"$f\" ] && cp \"$f\" \"$f.bak-$(date +%Y%m%d-%H%M%S)\"; printf '%s' \"$1\" > \"$f\"; } && owe reload-config", "sh", toml])
+  }
+  // Recordar el último fondo fijo para poder volver a él
+  FileView { id: archivoFijo; path: menu.w.carpeta + "/ultimo-fondo-fijo.txt"; printErrors: false }
+  function ponerAnimado(ruta) {
+    if (menu.fondoActual !== "" && /\.(jpe?g|png|webp)$/i.test(menu.fondoActual)) archivoFijo.setText(menu.fondoActual)
+    // La primera vez: ahorro de batería encendido (pausa con ventanas, imagen fija con batería)
+    if (!menu.oweConfigExiste) guardarOwe({ fullscreen: true, ventanas: true, bateria: "poster" })
+    ponerFondo(ruta)
+  }
+  function volverAFijo() {
+    var f = String(archivoFijo.text() || "").trim()
+    if (f.charAt(0) !== "/") f = menu.home + "/Pictures/Fondos/predeterminado/1-on-pole.webp"
+    ponerFondo(f)
+  }
+
   function ejecutar(cmd) { Quickshell.execDetached(cmd) }
   function ponerFondo(ruta) {
     ejecutar(["omarchy", "theme", "bg", "set", ruta])
@@ -89,6 +150,8 @@ Item {
       Component.onCompleted: {
         leerFondos.running = true
         leerTemas.running = true
+        leerOwe.running = true
+        archivoFijo.reload()
       }
 
       // Clic fuera del menú o Esc: cerrar
@@ -149,18 +212,29 @@ Item {
               spacing: 6
               model: menu.carrusel
               boundsBehavior: Flickable.StopAtBounds
-              snapMode: ListView.SnapToItem
+              // La miniatura actual (la grande) siempre queda a la izquierda;
+              // la rueda avanza o retrocede una y la lista se desliza sola.
+              highlightRangeMode: ListView.StrictlyEnforceRange
+              preferredHighlightBegin: 0
+              preferredHighlightEnd: width * 0.52
+              highlightMoveDuration: Style.duration(220)
+              cacheBuffer: 200
               property int sobre: -1
-              readonly property int foco: sobre >= 0 ? sobre : currentIndex
+              property bool rodando: false
+              readonly property int foco: sobre >= 0 && !rodando ? sobre : currentIndex
               function ancho(d) {
                 if (d === 0) return width * 0.52
                 if (Math.abs(d) === 1) return width * 0.30
                 return width * 0.12
               }
+              Timer { id: finRueda; interval: 450; onTriggered: lista.rodando = false }
 
               WheelHandler {
                 acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                 onWheel: function(ev) {
+                  lista.rodando = true
+                  lista.sobre = -1
+                  finRueda.restart()
                   if (ev.angleDelta.y < 0 || ev.angleDelta.x < 0) lista.incrementCurrentIndex()
                   else lista.decrementCurrentIndex()
                 }
@@ -201,7 +275,9 @@ Item {
                   anchors.fill: parent
                   hoverEnabled: true
                   cursorShape: Qt.PointingHandCursor
-                  onContainsMouseChanged: lista.sobre = containsMouse ? mini.index : (lista.sobre === mini.index ? -1 : lista.sobre)
+                  // Solo cuenta el movimiento real del mouse (no la lista moviéndose debajo)
+                  onPositionChanged: if (!lista.rodando) lista.sobre = mini.index
+                  onExited: if (lista.sobre === mini.index) lista.sobre = -1
                   onClicked: menu.ponerFondo(mini.modelData)
                 }
               }
@@ -214,8 +290,8 @@ Item {
           model: [
             { icono: "\u{F027C}", nombre: "Fondo y estilo", tipo: "estilo" },
             { icono: "\u{F1355}", nombre: "Widgets", tipo: "widgets" },
-            { icono: "\u{F09FE}", nombre: "DropShelf", tipo: "dropshelf", pronto: true },
-            { icono: "\u{F040B}", nombre: "Fondo animado", tipo: "animado", pronto: true },
+            { icono: "\u{F09FE}", nombre: "DropShelf", tipo: "dropshelf" },
+            { icono: "\u{F040B}", nombre: "Fondo animado", tipo: "animado" },
             { icono: "\u{F08BB}", nombre: "Ajustes", tipo: "ajustes" }
           ]
           Rectangle {
@@ -261,16 +337,20 @@ Item {
               cursorShape: fila.modelData.pronto ? Qt.ArrowCursor : Qt.PointingHandCursor
               onEntered: {
                 var t = fila.modelData.tipo
-                if (t === "estilo" || t === "widgets") {
+                if (t === "estilo" || t === "widgets" || t === "animado") {
                   ventana.submenuY = columna.y + fila.y
                   ventana.submenu = t
-                }
+                  if (t === "animado" && !leerVideos.running) leerVideos.running = true
+                } else ventana.submenu = ""
               }
               onClicked: {
                 var t = fila.modelData.tipo
-                if (t === "estilo" || t === "widgets") {
+                if (t === "estilo" || t === "widgets" || t === "animado") {
                   ventana.submenuY = columna.y + fila.y
                   ventana.submenu = t
+                } else if (t === "dropshelf") {
+                  menu.w.menuAbierto = false
+                  menu.w.estanteAbierto = true
                 } else if (t === "ajustes") {
                   menu.w.menuAbierto = false
                   menu.ejecutar(["omarchy-shell", "-q", "shell", "toggle", "omarchy.menu", "{\"menu\":\"root\"}"])
@@ -287,8 +367,8 @@ Item {
         visible: ventana.submenu !== ""
         x: columna.x + columna.width + 8
         y: Math.max(34, Math.min(ventana.submenuY, ventana.height - height - 12))
-        width: 270
-        height: (ventana.submenu === "estilo" ? subEstilo.implicitHeight : subWidgets.implicitHeight) + 16
+        width: 322
+        height: (ventana.submenu === "estilo" ? subEstilo.implicitHeight : (ventana.submenu === "animado" ? subAnimado.implicitHeight : subWidgets.implicitHeight)) + 16
         radius: 20
         color: menu.vidrio
         opacity: visible ? 1 : 0
@@ -365,6 +445,135 @@ Item {
                   menu.w.menuAbierto = false
                   menu.ejecutar(["omarchy", "theme", "set", tema.modelData])
                 }
+              }
+            }
+          }
+        }
+
+        // ---- Fondo animado ----
+        Column {
+          id: subAnimado
+          visible: ventana.submenu === "animado"
+          x: 8; y: 8
+          width: parent.width - 16
+          spacing: 2
+
+          Texto {
+            visible: menu.videos.length === 0
+            x: 12; height: 34
+            verticalAlignment: Text.AlignVCenter
+            text: leerVideos.running ? "Preparando miniaturas…" : "No hay videos en ~/Videos/Fondos"
+            color: menu.tenue
+          }
+          Flickable {
+            visible: menu.videos.length > 0
+            width: parent.width
+            height: Math.min(rejillaVideos.implicitHeight, 3 * 78)
+            contentHeight: rejillaVideos.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            Grid {
+              id: rejillaVideos
+              columns: 2
+              spacing: 6
+              padding: 2
+              Repeater {
+                model: menu.videos
+                Item {
+                  id: vid
+                  required property var modelData
+                  readonly property bool actual: modelData.ruta === menu.fondoActual
+                  width: (subAnimado.width - 10) / 2
+                  height: 72
+                  Image {
+                    id: vimg
+                    anchors.fill: parent
+                    source: "file://" + vid.modelData.mini
+                    sourceSize: Qt.size(240, 140)
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    cache: false
+                    visible: false
+                    layer.enabled: true
+                  }
+                  Rectangle { id: vmsk; anchors.fill: parent; radius: 12; visible: false; layer.enabled: true }
+                  MultiEffect { anchors.fill: parent; source: vimg; maskEnabled: true; maskSource: vmsk; visible: vimg.status === Image.Ready }
+                  Rectangle { anchors.fill: parent; radius: 12; color: Qt.rgba(1, 1, 1, 0.06); visible: vimg.status !== Image.Ready }
+                  Rectangle {
+                    anchors.fill: parent; radius: 12
+                    color: "transparent"
+                    border.width: vid.actual ? 2 : 0
+                    border.color: Qt.rgba(0.88, 0.88, 0.88, 1)
+                  }
+                  Rectangle {
+                    anchors { left: parent.left; bottom: parent.bottom; margins: 5 }
+                    width: Math.min(parent.width - 10, nom.implicitWidth + 10); height: 18; radius: 9
+                    color: Qt.rgba(0.1, 0.1, 0.1, 0.65)
+                    Texto { id: nom; anchors.centerIn: parent; width: Math.min(implicitWidth, parent.parent.width - 20); elide: Text.ElideRight; text: vid.modelData.ruta.split("/").pop().replace(/\.[^.]+$/, ""); font.pixelSize: 10 }
+                  }
+                  MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: if (!vid.actual) menu.ponerAnimado(vid.modelData.ruta)
+                  }
+                }
+              }
+            }
+          }
+          OpcionSub {
+            icono: "\u{F0DCF}"; nombre: "Agregar videos…"
+            onPulsado: { menu.w.menuAbierto = false; menu.ejecutar(["sh", "-c", "mkdir -p \"$HOME/Videos/Fondos\" && xdg-open \"$HOME/Videos/Fondos\""]) }
+          }
+          OpcionSub {
+            icono: "\u{F02E9}"; nombre: "Volver a imagen fija"
+            visible: Util.isVideoPath(menu.fondoActual) || /\.gif$/i.test(menu.fondoActual)
+            onPulsado: menu.volverAFijo()
+          }
+
+          Rectangle { width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, 0.10) }
+          Row {
+            x: 12; height: 28; spacing: 10
+            Texto { anchors.verticalCenter: parent.verticalCenter; text: "\u{F0079}"; color: menu.tenue; font.pixelSize: 14 }
+            Texto { anchors.verticalCenter: parent.verticalCenter; text: "Ahorro de energía"; color: menu.tenue; font.pixelSize: 12; font.bold: true }
+          }
+          Interruptor {
+            icono: "\u{F0614}"; nombre: "Pausar si hay ventanas"
+            activo: menu.owe.ventanas
+            onPulsado: menu.guardarOwe({ fullscreen: menu.owe.fullscreen, ventanas: !menu.owe.ventanas, bateria: menu.owe.bateria })
+          }
+          Interruptor {
+            icono: "\u{F0293}"; nombre: "Pausar en pantalla completa"
+            activo: menu.owe.fullscreen
+            onPulsado: menu.guardarOwe({ fullscreen: !menu.owe.fullscreen, ventanas: menu.owe.ventanas, bateria: menu.owe.bateria })
+          }
+          // Con batería: imagen fija -> pausado -> en movimiento
+          Item {
+            width: parent.width
+            height: 38
+            readonly property var modos: ({ poster: "Imagen fija", pause: "Pausado", play: "En movimiento" })
+            Rectangle { anchors.fill: parent; radius: 10; color: batArea.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent" }
+            Row {
+              anchors.verticalCenter: parent.verticalCenter
+              x: 12; spacing: 12
+              Texto { anchors.verticalCenter: parent.verticalCenter; text: "\u{F008E}"; font.pixelSize: 16 }
+              Texto { anchors.verticalCenter: parent.verticalCenter; text: "Con batería"; font.pixelSize: 13 }
+            }
+            Rectangle {
+              anchors.right: parent.right; anchors.rightMargin: 10
+              anchors.verticalCenter: parent.verticalCenter
+              width: modoTxt.implicitWidth + 18; height: 22; radius: 11
+              color: Qt.rgba(1, 1, 1, 0.12)
+              Texto { id: modoTxt; anchors.centerIn: parent; text: parent.parent.modos[menu.owe.bateria] || menu.owe.bateria; font.pixelSize: 11 }
+            }
+            MouseArea {
+              id: batArea
+              anchors.fill: parent
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              onClicked: {
+                var orden = ["poster", "pause", "play"]
+                var sig = orden[(orden.indexOf(menu.owe.bateria) + 1) % 3]
+                menu.guardarOwe({ fullscreen: menu.owe.fullscreen, ventanas: menu.owe.ventanas, bateria: sig })
               }
             }
           }

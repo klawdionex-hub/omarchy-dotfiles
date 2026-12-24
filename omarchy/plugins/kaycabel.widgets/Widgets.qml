@@ -285,11 +285,16 @@ Item {
   // ---- Menú de personalización (lo abre el botón de la barra lateral) ----
   property bool menuAbierto: false
   Menu { w: root }
+
+  // ---- DropShelf (se abre desde el menú) ----
+  property bool estanteAbierto: false
+  DropShelf { w: root }
   ShellIpc {
     target: "kaycabel.widgets"
     function toggle() { root.menuAbierto = !root.menuAbierto }
     function open() { root.menuAbierto = true }
     function close() { root.menuAbierto = false }
+    function dropshelf() { root.estanteAbierto = !root.estanteAbierto }
   }
 
   // ---- Ventana con los widgets ----
