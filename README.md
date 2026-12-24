@@ -40,3 +40,7 @@ hyprctl reload && omarchy restart shell
 ```
 
 Respalda tu configuración antes de copiar encima.
+
+## Créditos
+
+- Los widgets del escritorio, el menú de personalización, la DropShelf y el fondo animado (`omarchy/plugins/kaycabel.widgets`) toman ideas de [end4-pC](https://github.com/pctrade/end4-pC) de pctrade (GPL-3.0), basado en [illogical-impulse](https://github.com/end-4/dots-hyprland) de end-4. El visualizador sigue el estilo de [Caelestia](https://github.com/caelestia-dots/shell).
