@@ -76,9 +76,9 @@ Item {
   property real s: abierto ? 1 : 0
   Behavior on s {
     NumberAnimation {
-      duration: Style.duration(tablero.abierto ? 280 : 180)
+      duration: Style.duration(tablero.abierto ? 480 : 400)
       easing.type: Easing.Bezier
-      easing.bezierCurve: Style.easeOut
+      easing.bezierCurve: tablero.abierto ? [0.05, 0.7, 0.1, 1.0, 1.0, 1.0] : [0.4, 0.0, 0.2, 1.0, 1.0, 1.0]
     }
   }
 
@@ -241,7 +241,7 @@ Item {
         Shape {
           anchors.fill: parent
           preferredRendererType: Shape.CurveRenderer
-          opacity: Math.min(1, tablero.s * 1.6)
+          opacity: tablero.s > 0.001 ? 1 : 0
           ShapePath {
             fillColor: Qt.rgba(Commons.Color.popups.background.r, Commons.Color.popups.background.g, Commons.Color.popups.background.b, tablero.tono)
             strokeColor: "transparent"
@@ -265,7 +265,7 @@ Item {
           width: tablero.anchoPanel
           height: Math.max(0, forma.y1 - forma.yb)
           clip: true
-          opacity: tablero.s
+          opacity: Math.max(0, (tablero.s - 0.55) / 0.45)
 
           Item {
             width: tablero.anchoPanel

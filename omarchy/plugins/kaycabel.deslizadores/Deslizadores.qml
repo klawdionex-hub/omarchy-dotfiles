@@ -92,9 +92,9 @@ Item {
   property real s: abierto ? 1 : 0
   Behavior on s {
     NumberAnimation {
-      duration: Style.duration(root.abierto ? 240 : 170)
+      duration: Style.duration(root.abierto ? 480 : 400)
       easing.type: Easing.Bezier
-      easing.bezierCurve: Style.easeOut
+      easing.bezierCurve: root.abierto ? [0.05, 0.7, 0.1, 1.0, 1.0, 1.0] : [0.4, 0.0, 0.2, 1.0, 1.0, 1.0]
     }
   }
 
@@ -157,7 +157,7 @@ Item {
           Shape {
             anchors.fill: parent
             preferredRendererType: Shape.CurveRenderer
-            opacity: Math.min(1, root.s * 1.5)
+            opacity: root.s > 0.001 ? 1 : 0
             ShapePath {
               fillColor: Qt.rgba(Commons.Color.popups.background.r, Commons.Color.popups.background.g, Commons.Color.popups.background.b, root.tono)
               strokeColor: "transparent"
@@ -179,7 +179,7 @@ Item {
             x: forma.x0 + root.relleno
             y: forma.y0 + root.relleno
             spacing: root.separacion
-            opacity: root.s
+            opacity: Math.max(0, (root.s - 0.55) / 0.45)
 
             Barra {
               valor: root.silencio ? 0 : root.volumen
