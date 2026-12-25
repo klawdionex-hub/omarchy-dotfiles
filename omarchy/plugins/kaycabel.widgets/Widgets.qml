@@ -96,14 +96,14 @@ Item {
 
   // ---- Posiciones guardadas ----
   readonly property var porDefecto: ({
-    reloj:      { x: 70,   y: 60 },
-    calendario: { x: 74,   y: 205 },
-    clima:      { x: 74,   y: 452 },
-    musica:     { x: 1006, y: 60 },
-    recursos:   { x: 1006, y: 186 },
-    notas:      { x: 1006, y: 296 },
-    pendientes: { x: 694,  y: 296 },
-    visualizador: { x: 530, y: 62 }
+    reloj: { x: 60, y: 50 },
+    calendario: { x: 60, y: 210 },
+    clima: { x: 60, y: 500 },
+    visualizador: { x: 533, y: 50 },
+    pendientes: { x: 533, y: 166 },
+    musica: { x: 986, y: 50 },
+    recursos: { x: 986, y: 182 },
+    notas: { x: 986, y: 298 }
   })
   property var posiciones: porDefecto
   property bool cargado: false

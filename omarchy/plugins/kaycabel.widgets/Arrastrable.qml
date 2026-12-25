@@ -13,8 +13,16 @@ Item {
   visible: !w.ocultos[nombre]
   readonly property bool seVe: visible && w.cargado && !w.tapado(arr.x, arr.y, arr.width, arr.height, w.ventanas)
 
-  function limiteX(v) { return Math.max(0, Math.min(v, (parent ? parent.width : 9999) - width)) }
-  function limiteY(v) { return Math.max(0, Math.min(v, (parent ? parent.height : 9999) - height)) }
+  // Zona libre: no se meten bajo la barra de arriba (26 px), la lateral
+  // izquierda (34 px), el panel de volumen de la derecha ni el dock de abajo.
+  readonly property int margenIzq: 40
+  readonly property int margenArriba: 34
+  readonly property int margenDer: 74
+  readonly property int margenAbajo: 80
+  readonly property real maxX: Math.max(margenIzq, (parent ? parent.width : 9999) - width - margenDer)
+  readonly property real maxY: Math.max(margenArriba, (parent ? parent.height : 9999) - height - margenAbajo)
+  function limiteX(v) { return Math.max(margenIzq, Math.min(v, maxX)) }
+  function limiteY(v) { return Math.max(margenArriba, Math.min(v, maxY)) }
   x: limiteX(pos.x)
   y: limiteY(pos.y)
 
@@ -28,10 +36,10 @@ Item {
     enabled: !arr.w.bloqueados
     cursorShape: drag.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor
     drag.target: arr
-    drag.minimumX: 0
-    drag.minimumY: 0
-    drag.maximumX: arr.parent ? arr.parent.width - arr.width : 0
-    drag.maximumY: arr.parent ? arr.parent.height - arr.height : 0
+    drag.minimumX: arr.margenIzq
+    drag.minimumY: arr.margenArriba
+    drag.maximumX: arr.maxX
+    drag.maximumY: arr.maxY
     drag.threshold: 4
     onReleased: {
       if (arr.x === arr.pos.x && arr.y === arr.pos.y) return
