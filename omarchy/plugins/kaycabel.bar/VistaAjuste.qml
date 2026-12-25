@@ -105,15 +105,16 @@ Item {
   }
 
   // Abrir / cerrar: se infla con rebote y se desinfla al irse
-  property real inflado: 0.4
+  property real inflado: 0
   property real visibilidad: 0
   onActivaChanged: {
     if (activa) { desinflar.stop(); apagar.stop(); inflar.restart(); encender.restart() }
     else { inflar.stop(); encender.stop(); desinflar.restart(); apagar.restart() }
   }
-  NumberAnimation { id: inflar; target: vista; property: "inflado"; to: 1; duration: Style.duration(440); easing.type: Easing.OutBack; easing.overshoot: 2.0 }
+  // Sale de la barra como una extensión suya (se estira hacia la derecha) y vuelve a meterse al cerrar
+  NumberAnimation { id: inflar; target: vista; property: "inflado"; to: 1; duration: Style.duration(300); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut }
   NumberAnimation { id: encender; target: vista; property: "visibilidad"; to: 1; duration: Style.duration(160); easing.type: K.Estilo.curva }
-  NumberAnimation { id: desinflar; target: vista; property: "inflado"; to: 0.6; duration: Style.duration(200); easing.type: Easing.InBack; easing.overshoot: 1.4 }
+  NumberAnimation { id: desinflar; target: vista; property: "inflado"; to: 0; duration: Style.duration(200); easing.type: Easing.InCubic }
   NumberAnimation { id: apagar; target: vista; property: "visibilidad"; to: 0; duration: Style.duration(180); easing.type: K.Estilo.curva }
 
   component Texto: Text {
@@ -194,28 +195,52 @@ Item {
       anchors { top: true; bottom: true; left: true }
       exclusionMode: ExclusionMode.Normal
       exclusiveZone: 0
-      implicitWidth: vista.lateral.grosor + 10 + vista.ancho + 16
+      implicitWidth: vista.lateral.grosor + vista.ancho + 16
       color: "transparent"
       WlrLayershell.namespace: "kaycabel-vista"
       WlrLayershell.layer: WlrLayer.Top
       WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
       mask: Region { item: vista.activa ? burbuja : null }
 
+      // Curvas que unen la burbuja con la barra (arriba y abajo)
+      readonly property real oy: Math.min(burbuja.height, Math.max(0, vista.lateral.vistaY - burbuja.y))
+      readonly property real ys: 0.9 + 0.1 * vista.inflado
+      Union {
+        x: vista.lateral.grosor
+        r: 14 * vista.inflado
+        y: burbuja.y + ventana.oy * (1 - ventana.ys) - r
+        arriba: true
+        color: vista.lateral.colorVidrio
+        opacity: vista.visibilidad
+      }
+      Union {
+        x: vista.lateral.grosor
+        r: 14 * vista.inflado
+        y: burbuja.y + ventana.oy + (burbuja.height - ventana.oy) * ventana.ys
+        arriba: false
+        color: vista.lateral.colorVidrio
+        opacity: vista.visibilidad
+      }
+
       Rectangle {
         id: burbuja
-        x: vista.lateral.grosor + 10
+        x: vista.lateral.grosor
         y: Math.round(Math.max(10, Math.min(ventana.height - height - 10, vista.lateral.vistaY - 34)))
         width: vista.ancho
         height: columna.implicitHeight + 28
-        radius: 22
-        color: vista.lateral.colorVidrio
+        color: "transparent"
+        // Vidrio con esquinas redondas solo del lado derecho (el izquierdo se pega a la barra)
+        Item {
+          anchors.fill: parent; clip: true; z: -1
+          Rectangle { x: -22; width: parent.width + 22; height: parent.height; radius: 22; color: vista.lateral.colorVidrio }
+        }
         Behavior on y { enabled: vista.visibilidad > 0.9; NumberAnimation { duration: K.Estilo.dur(K.Estilo.suave); easing.type: K.Estilo.curva } }
         Behavior on height { enabled: vista.visibilidad > 0.9; NumberAnimation { duration: K.Estilo.dur(K.Estilo.normal); easing.type: K.Estilo.curva } }
         opacity: vista.visibilidad
         transform: Scale {
           origin.x: 0
           origin.y: Math.min(burbuja.height, Math.max(0, vista.lateral.vistaY - burbuja.y))
-          xScale: vista.inflado; yScale: vista.inflado
+          xScale: Math.max(0.001, vista.inflado); yScale: 0.9 + 0.1 * vista.inflado
         }
         HoverHandler { onHoveredChanged: vista.lateral.encimaVista = hovered }
 
