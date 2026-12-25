@@ -331,7 +331,7 @@ Item {
                     width: parent.width
                     visible: text !== ""
                     // Chrome pone el sitio en la primera línea ("web.whatsapp.com"): se quita
-                    text: String(modelData.body || "").replace(/^\s*[a-z0-9.-]+\.(com|net|org|app|gg)\s*/i, "").replace(/\s+/g, " ")
+                    text: String(modelData.body || "").replace(/^\s*<a [^>]*>[^<]*<\/a>\s*/i, "").replace(/<[^>]+>/g, "").replace(/^\s*[a-z0-9.-]+\.(com|net|org|app|gg)(:\d+)?\s*/i, "").replace(/\s+/g, " ")
                     color: K.Estilo.textoTenue; font.pixelSize: 10
                   }
                 }

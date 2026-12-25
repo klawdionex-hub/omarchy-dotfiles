@@ -274,7 +274,7 @@ Item {
                       Texto { width: parent.width; text: fila.modelData.summary || ""; font.pixelSize: 12; visible: text !== "" }
                       Texto {
                         width: parent.width
-                        text: String(fila.modelData.body || "").replace(/^\s*[a-z0-9.-]+\.(com|net|org|app|gg)\s*/i, "").replace(/\s+/g, " ")
+                        text: String(fila.modelData.body || "").replace(/^\s*<a [^>]*>[^<]*<\/a>\s*/i, "").replace(/<[^>]+>/g, "").replace(/^\s*[a-z0-9.-]+\.(com|net|org|app|gg)(:\d+)?\s*/i, "").replace(/\s+/g, " ")
                         visible: text !== ""
                         color: bandeja.textoTenue; font.pixelSize: 11
                         wrapMode: Text.WordWrap; maximumLineCount: 2
