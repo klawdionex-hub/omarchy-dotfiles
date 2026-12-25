@@ -49,7 +49,7 @@ Item {
     var t = bar.avisos.todas
     for (var i = 0; i < t.length && out.length < 2; i++) {
       var e = t[i]
-      var texto = (String(e.app) + " " + String(e.source) + " " + String(e.body) + " " + String(e.summary)).toLowerCase()
+      var texto = (String(e.app) + " " + String(e.source) + " " + String(e.groupKey) + " " + String(e.body) + " " + String(e.summary)).toLowerCase()
       if (texto.indexOf(clave) >= 0) out.push(e)
     }
     return out

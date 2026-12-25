@@ -97,10 +97,24 @@ Item {
     for (var i = 0; i < todas.length; i++) {
       var e = todas[i]
       var g = String(e.groupKey || ("app:" + String(e.app || "otra").toLowerCase()))
-      if (!mapa[g]) { mapa[g] = { clave: g, app: String(e.app || "Notificación"), icono: String(e.appIcon || ""), lista: [] }; orden.push(mapa[g]) }
+      if (!mapa[g]) { mapa[g] = { clave: g, app: avisos.nombreDe(e), icono: String(e.appIcon || ""), lista: [] }; orden.push(mapa[g]) }
       mapa[g].lista.push(e)
     }
     return orden
+  }
+
+  // Las de páginas web llegan como "Google Chrome"; el sitio viene en groupKey ("web:web.whatsapp.com")
+  function nombreDe(e) {
+    var g = String(e.groupKey || "")
+    if (g.indexOf("web:") === 0) {
+      var h = g.slice(4).replace(/^www\./, "")
+      if (h.indexOf("whatsapp") >= 0) return "WhatsApp"
+      if (h.indexOf("discord") >= 0) return "Discord"
+      if (h.indexOf("spotify") >= 0) return "Spotify"
+      if (h.indexOf("youtube") >= 0) return "YouTube"
+      return h
+    }
+    return String(e.app || "Notificación")
   }
 
   readonly property int sinLeer: {
