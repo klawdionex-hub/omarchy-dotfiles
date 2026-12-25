@@ -30,6 +30,17 @@ Item {
     "omarchy.network", "omarchy.monitor", "omarchy.power"
   ]
 
+  // Lo que escondiste desde Personalización → Barra lateral (Menu.qml de kaycabel.widgets)
+  property var ocultos: ({})
+  FileView {
+    path: Quickshell.env("HOME") + "/.local/state/kaycabel-lateral/ajustes.json"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: { try { var d = JSON.parse(text()); lateral.ocultos = d && d.ocultos ? d.ocultos : ({}) } catch (e) {} }
+  }
+  readonly property var widgetsVisibles: widgetsLateral.filter(function(id) { return !lateral.ocultos[id] })
+
   readonly property int grosor: 34
   readonly property int radio: 14
   readonly property color colorVidrio: Qt.rgba(Commons.Color.popups.background.r, Commons.Color.popups.background.g,
@@ -364,7 +375,7 @@ Item {
         // Canción en vertical (de arriba hacia abajo), como en Caelestia. Clic: pestaña Música del tablero.
         Item {
           id: zonaCancion
-          visible: lateral.textoCancion !== ""
+          visible: lateral.textoCancion !== "" && !lateral.ocultos["cancion"]
           anchors { top: botonMenu.bottom; topMargin: 10; horizontalCenter: parent.horizontalCenter }
           width: lateral.grosor
           readonly property real largoMax: Math.max(40, (apps.visible ? apps.y : iconos.y) - 28 - 38)
@@ -403,7 +414,7 @@ Item {
         // Apps abiertas (antes crecían el dock); clic para ir a ella, otra vez para la siguiente ventana
         Column {
           id: apps
-          visible: lateral.appsAbiertas.length > 0
+          visible: lateral.appsAbiertas.length > 0 && !lateral.ocultos["apps"]
           anchors { bottom: separador.top; bottomMargin: 6; horizontalCenter: parent.horizontalCenter }
           spacing: 2
           Repeater {
@@ -456,21 +467,31 @@ Item {
 
         Rectangle {
           id: separador
-          visible: apps.visible
+          // La burbuja de abajo ya separa las apps de los iconos
+          visible: false
           anchors { bottom: iconos.top; bottomMargin: 6; horizontalCenter: parent.horizontalCenter }
           width: 16; height: apps.visible ? 1 : 0
           color: Qt.rgba(1, 1, 1, 0.18)
         }
 
+        // Burbuja de abajo (2026-12-25): la misma cápsula que la de arriba, con los iconos
+        Rectangle {
+          visible: iconos.height > 0
+          anchors { top: iconos.top; topMargin: -4; bottom: iconos.bottom; bottomMargin: -4; horizontalCenter: parent.horizontalCenter }
+          width: 28
+          radius: 14
+          color: K.Estilo.rellenoHover
+        }
+
         // Iconos de la antigua esquina superior derecha, abajo
         Column {
           id: iconos
-          anchors { bottom: parent.bottom; bottomMargin: 8; horizontalCenter: parent.horizontalCenter }
+          anchors { bottom: parent.bottom; bottomMargin: 12; horizontalCenter: parent.horizontalCenter }
           spacing: 2
 
           Repeater {
             id: repetidor
-            model: lateral.widgetsLateral
+            model: lateral.widgetsVisibles
 
             Item {
               id: celda

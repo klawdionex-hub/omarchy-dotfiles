@@ -90,8 +90,10 @@ Item {
           id: zona
           x: forma.xb; y: forma.py
           width: bandeja.ancho; height: forma.ph
-          HoverHandler { onHoveredChanged: bandeja.encimaPanel = hovered }
         }
+        // Mouse encima de la bandeja: el detector va en la capa de afuera para que
+        // las tarjetas de encima no lo tapen (la máscara ya limita a la bandeja)
+        HoverHandler { onHoveredChanged: bandeja.encimaPanel = hovered }
 
         Shape {
           anchors.fill: parent

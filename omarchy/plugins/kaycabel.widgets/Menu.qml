@@ -117,6 +117,27 @@ Item {
     ejecutar(["sh", "-c", "mkdir -p \"$HOME/.config/owe\" && f=\"$HOME/.config/owe/config.toml\" && { [ -f \"$f\" ] && cp \"$f\" \"$f.bak-$(date +%Y%m%d-%H%M%S)\"; printf '%s' \"$1\" > \"$f\"; } && owe reload-config", "sh", toml])
   }
   // Recordar el último fondo fijo para poder volver a él
+  // ---- Qué se ve en la barra lateral (lo lee kaycabel.bar/Lateral.qml) ----
+  readonly property string archivoLateral: home + "/.local/state/kaycabel-lateral/ajustes.json"
+  property var ocultosLateral: ({})
+  FileView {
+    id: ajustesLateral
+    path: menu.archivoLateral
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: {
+      try { var d = JSON.parse(text()); menu.ocultosLateral = d && d.ocultos ? d.ocultos : ({}) } catch (e) {}
+    }
+  }
+  function ponerOcultoLateral(clave, oculto) {
+    var o = Object.assign({}, ocultosLateral)
+    if (oculto) o[clave] = true; else delete o[clave]
+    ocultosLateral = o
+    ejecutar(["mkdir", "-p", home + "/.local/state/kaycabel-lateral"])
+    ajustesLateral.setText(JSON.stringify({ ocultos: o }) + "\n")
+  }
+
   FileView { id: archivoFijo; path: menu.w.carpeta + "/ultimo-fondo-fijo.txt"; printErrors: false }
   function ponerAnimado(ruta) {
     if (menu.fondoActual !== "" && /\.(jpe?g|png|webp)$/i.test(menu.fondoActual)) archivoFijo.setText(menu.fondoActual)
@@ -309,6 +330,7 @@ Item {
           model: [
             { icono: "\u{F027C}", nombre: "Fondo y estilo", tipo: "estilo" },
             { icono: "\u{F1355}", nombre: "Widgets", tipo: "widgets" },
+            { icono: "\u{F0C03}", nombre: "Barra lateral", tipo: "lateral" },
             { icono: "\u{F09FE}", nombre: "DropShelf", tipo: "dropshelf" },
             { icono: "\u{F040B}", nombre: "Fondo animado", tipo: "animado" },
             { icono: "\u{F08BB}", nombre: "Ajustes", tipo: "ajustes" }
@@ -320,7 +342,7 @@ Item {
             readonly property bool abierta: ventana.submenu === modelData.tipo
             width: columna.width
             height: 52
-            radius: index === 0 ? 18 : (index === 4 ? 18 : 10)
+            radius: index === 0 ? 18 : (index === 5 ? 18 : 10)
             color: menu.vidrio
 
             Rectangle {
@@ -356,7 +378,7 @@ Item {
               cursorShape: fila.modelData.pronto ? Qt.ArrowCursor : Qt.PointingHandCursor
               onEntered: {
                 var t = fila.modelData.tipo
-                if (t === "estilo" || t === "widgets" || t === "animado") {
+                if (t === "estilo" || t === "widgets" || t === "animado" || t === "lateral") {
                   ventana.submenuY = columna.y + fila.y
                   ventana.submenu = t
                   if (t === "animado" && !leerVideos.running) leerVideos.running = true
@@ -364,7 +386,7 @@ Item {
               }
               onClicked: {
                 var t = fila.modelData.tipo
-                if (t === "estilo" || t === "widgets" || t === "animado") {
+                if (t === "estilo" || t === "widgets" || t === "animado" || t === "lateral") {
                   ventana.submenuY = columna.y + fila.y
                   ventana.submenu = t
                 } else if (t === "dropshelf") {
@@ -388,7 +410,7 @@ Item {
         x: columna.x + columna.width + 8
         y: Math.max(34, Math.min(ventana.submenuY, ventana.height - height - 12))
         width: 322
-        height: (ventana.submenu === "estilo" ? subEstilo.implicitHeight : (ventana.submenu === "animado" ? subAnimado.implicitHeight : subWidgets.implicitHeight)) + 16
+        height: (ventana.submenu === "estilo" ? subEstilo.implicitHeight : (ventana.submenu === "animado" ? subAnimado.implicitHeight : (ventana.submenu === "lateral" ? subLateral.implicitHeight : subWidgets.implicitHeight))) + 16
         radius: 20
         color: menu.vidrio
         opacity: mostrar ? 1 : 0
@@ -642,6 +664,61 @@ Item {
               nombre: modelData.nombre
               activo: !menu.w.ocultos[modelData.clave]
               onPulsado: menu.w.ponerOculto(modelData.clave, activo)
+            }
+          }
+        }
+
+        // ---- Barra lateral: qué se ve abajo (y las apps/canción) ----
+        Column {
+          id: subLateral
+          visible: ventana.submenu === "lateral"
+          x: 8; y: 8
+          width: parent.width - 16
+          spacing: 2
+          K.Texto {
+            x: K.Estilo.espacio.md
+            text: "Lo que se ve en la barra de la izquierda"
+            tono: "tenue"; font.pixelSize: K.Estilo.letra.chica
+            height: 26; verticalAlignment: Text.AlignVCenter
+          }
+          Repeater {
+            model: [
+              { clave: "apps", nombre: "Apps abiertas", icono: "\u{F0BC8}" },
+              { clave: "cancion", nombre: "Canción que suena", icono: "\u{F075A}" }
+            ]
+            K.Interruptor {
+              required property var modelData
+              glifo: modelData.icono; nombre: modelData.nombre
+              activo: !menu.ocultosLateral[modelData.clave]
+              onPulsado: menu.ponerOcultoLateral(modelData.clave, activo)
+            }
+          }
+          Rectangle { width: parent.width; height: 1; color: K.Estilo.rellenoHover }
+          K.Texto {
+            x: K.Estilo.espacio.md
+            text: "Burbuja de abajo (algunos salen solo si hacen falta)"
+            tono: "tenue"; font.pixelSize: K.Estilo.letra.chica
+            height: 26; verticalAlignment: Text.AlignVCenter
+          }
+          Repeater {
+            model: [
+              { clave: "omarchy.tray", nombre: "Apps en segundo plano", icono: "\u{F0B8A}" },
+              { clave: "superwhisper.panel", nombre: "Superwhisper (dictado)", icono: "\u{F036C}" },
+              { clave: "omarchy.camera", nombre: "Cámara en uso", icono: "\u{F0100}" },
+              { clave: "omarchy.keyboard-layout", nombre: "Idioma del teclado", icono: "\u{F030C}" },
+              { clave: "omarchy.agents", nombre: "Agentes (Claude)", icono: "\u{F06A9}" },
+              { clave: "omarchy.bluetooth", nombre: "Bluetooth", icono: "\u{F00AF}" },
+              { clave: "omarchy.mv7plus", nombre: "Micrófono MV7+", icono: "\u{F036C}" },
+              { clave: "omarchy.audio", nombre: "Volumen", icono: "\u{F057E}" },
+              { clave: "omarchy.network", nombre: "Wi-Fi", icono: "\u{F05A9}" },
+              { clave: "omarchy.monitor", nombre: "Pantallas", icono: "\u{F0379}" },
+              { clave: "omarchy.power", nombre: "Batería", icono: "\u{F0079}" }
+            ]
+            K.Interruptor {
+              required property var modelData
+              glifo: modelData.icono; nombre: modelData.nombre
+              activo: !menu.ocultosLateral[modelData.clave]
+              onPulsado: menu.ponerOcultoLateral(modelData.clave, activo)
             }
           }
         }
