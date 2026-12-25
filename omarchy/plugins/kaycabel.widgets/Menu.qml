@@ -696,7 +696,7 @@ Item {
           Rectangle { width: parent.width; height: 1; color: K.Estilo.rellenoHover }
           K.Texto {
             x: K.Estilo.espacio.md
-            text: "Burbuja de abajo (algunos salen solo si hacen falta)"
+            text: "Burbuja de abajo"
             tono: "tenue"; font.pixelSize: K.Estilo.letra.chica
             height: 26; verticalAlignment: Text.AlignVCenter
           }

@@ -378,7 +378,7 @@ Item {
           visible: lateral.textoCancion !== "" && !lateral.ocultos["cancion"]
           anchors { top: botonMenu.bottom; topMargin: 10; horizontalCenter: parent.horizontalCenter }
           width: lateral.grosor
-          readonly property real largoMax: Math.max(40, (apps.visible ? apps.y : iconos.y) - 28 - 38)
+          readonly property real largoMax: Math.max(40, contenido.espacioMedio - (apps.visible ? apps.height + 12 : 0))
           height: Math.min(largoMax, textoMedido.implicitWidth)
           Text {
             id: textoMedido
@@ -412,13 +412,64 @@ Item {
         }
 
         // Apps abiertas (antes crecían el dock); clic para ir a ella, otra vez para la siguiente ventana
-        Column {
+        // Espacio entre la burbuja de arriba y la de abajo (lo reparten la canción y las apps)
+        readonly property real espacioMedio: Math.max(0, (iconos.y - 4 - 10) - (botonMenu.y + botonMenu.height + 10))
+        Item {
           id: apps
           visible: lateral.appsAbiertas.length > 0 && !lateral.ocultos["apps"]
           anchors { bottom: separador.top; bottomMargin: 6; horizontalCenter: parent.horizontalCenter }
-          spacing: 2
-          Repeater {
+          width: lateral.grosor
+          readonly property int n: lateral.appsAbiertas.length
+          readonly property real natural: n * 30 + Math.max(0, n - 1) * 2
+          // La canción se queda con al menos 70 px; si las apps no caben, se recorren con flechitas
+          readonly property real disponible: Math.max(64, contenido.espacioMedio - (zonaCancion.visible ? 82 : 0))
+          readonly property bool desborda: natural > disponible
+          height: Math.min(natural, disponible)
+          Behavior on height { NumberAnimation { duration: K.Estilo.dur(K.Estilo.normal); easing.type: K.Estilo.curva } }
+
+          component Flechita: Item {
+            id: fl
+            property string glifo: ""
+            property bool puede: true
+            signal pulsado()
+            width: lateral.grosor; height: 16
+            visible: apps.desborda
+            opacity: puede ? (flArea.containsMouse ? 1 : 0.6) : 0.2
+            Behavior on opacity { NumberAnimation { duration: K.Estilo.dur(K.Estilo.rapida) } }
+            Text {
+              anchors.centerIn: parent
+              textFormat: Text.PlainText
+              text: fl.glifo
+              color: lateral.bar.foreground
+              font.family: lateral.bar.fontFamily
+              font.pixelSize: 14
+            }
+            MouseArea { id: flArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (fl.puede) fl.pulsado() }
+          }
+          NumberAnimation { id: deslizar; target: listaApps; property: "contentY"; duration: K.Estilo.dur(K.Estilo.suave); easing.type: K.Estilo.curva }
+          function mover(d) {
+            deslizar.stop()
+            deslizar.to = Math.max(0, Math.min(listaApps.contentHeight - listaApps.height, listaApps.contentY + d))
+            deslizar.start()
+          }
+
+          Flechita {
+            id: flechaArriba
+            anchors.top: parent.top
+            glifo: "\u{F0143}"
+            puede: !listaApps.atYBeginning
+            onPulsado: apps.mover(-96)
+          }
+          ListView {
+            id: listaApps
+            anchors { top: apps.desborda ? flechaArriba.bottom : parent.top; bottom: apps.desborda ? flechaAbajo.top : parent.bottom }
+            width: lateral.grosor
+            clip: true
+            spacing: 2
+            boundsBehavior: Flickable.StopAtBounds
+            interactive: apps.desborda
             model: lateral.appsAbiertas
+            delegate:
             Item {
               id: app
               required property var modelData
@@ -462,6 +513,13 @@ Item {
                 }
               }
             }
+          }
+          Flechita {
+            id: flechaAbajo
+            anchors.bottom: parent.bottom
+            glifo: "\u{F0140}"
+            puede: !listaApps.atYEnd
+            onPulsado: apps.mover(96)
           }
         }
 
