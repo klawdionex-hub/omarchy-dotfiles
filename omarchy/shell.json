@@ -98,10 +98,12 @@
     "position": "top"
   },
   "cloneSourceRestores": [
-    "kaycabel.dock"
+    "kaycabel.dock",
+    "kaycabel.notifications"
   ],
   "disabledPlugins": [
-    "omarchy.dock"
+    "omarchy.dock",
+    "omarchy.notifications"
   ],
   "dock": {
     "background": "glassy",
@@ -136,6 +138,9 @@
     },
     {
       "id": "kaycabel.imagenes"
+    },
+    {
+      "id": "kaycabel.notifications"
     }
   ],
   "version": 1
