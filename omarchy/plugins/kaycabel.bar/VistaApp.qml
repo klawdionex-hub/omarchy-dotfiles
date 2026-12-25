@@ -89,17 +89,17 @@ Item {
     if (activa) { recoger.stop(); apagar.stop(); extender.restart(); encender.restart() }
     else { extender.stop(); encender.stop(); apagar.restart(); recoger.restart() }
   }
-  NumberAnimation { id: extender; target: vista; property: "inflado"; to: 1; duration: Style.duration(360); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut }
+  NumberAnimation { id: extender; target: vista; property: "inflado"; to: 1; duration: Style.duration(480); easing.type: Easing.Bezier; easing.bezierCurve: [0.05, 0.7, 0.1, 1.0, 1.0, 1.0] }
   SequentialAnimation {
     id: encender
-    PauseAnimation { duration: Style.duration(110) }
-    NumberAnimation { target: vista; property: "visibilidad"; to: 1; duration: Style.duration(200); easing.type: K.Estilo.curva }
+    PauseAnimation { duration: Style.duration(170) }
+    NumberAnimation { target: vista; property: "visibilidad"; to: 1; duration: Style.duration(280); easing.type: Easing.OutCubic }
   }
-  NumberAnimation { id: apagar; target: vista; property: "visibilidad"; to: 0; duration: Style.duration(110); easing.type: K.Estilo.curva }
+  NumberAnimation { id: apagar; target: vista; property: "visibilidad"; to: 0; duration: Style.duration(160); easing.type: Easing.OutQuad }
   SequentialAnimation {
     id: recoger
-    PauseAnimation { duration: Style.duration(50) }
-    NumberAnimation { target: vista; property: "inflado"; to: 0; duration: Style.duration(280); easing.type: Easing.InOutCubic }
+    PauseAnimation { duration: Style.duration(80) }
+    NumberAnimation { target: vista; property: "inflado"; to: 0; duration: Style.duration(400); easing.type: Easing.Bezier; easing.bezierCurve: [0.4, 0.0, 0.2, 1.0, 1.0, 1.0] }
   }
 
   function tiempo(s) {

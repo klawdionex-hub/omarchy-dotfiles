@@ -80,8 +80,9 @@ Item {
         // Se extiende desde la barra al abrir y se recoge dentro de ella al cerrar (estilo Caelestia)
         Behavior on s {
           NumberAnimation {
-            duration: Style.duration(ventana.activa ? 360 : 300)
-            easing.type: ventana.activa ? Easing.OutCubic : Easing.InOutCubic
+            duration: Style.duration(ventana.activa ? 480 : 420)
+            easing.type: Easing.Bezier
+            easing.bezierCurve: ventana.activa ? [0.05, 0.7, 0.1, 1.0, 1.0, 1.0] : [0.4, 0.0, 0.2, 1.0, 1.0, 1.0]
           }
         }
 
@@ -127,7 +128,7 @@ Item {
           width: bandeja.ancho - 32
           height: forma.ph - 24
           // El contenido sale cuando el vidrio ya casi llegó, y se va primero al cerrar
-          opacity: Math.max(0, (forma.s - 0.6) / 0.4)
+          opacity: Math.max(0, (forma.s - 0.55) / 0.45)
 
           // Encabezado
           Item {
