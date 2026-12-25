@@ -59,3 +59,6 @@ o.rebind("SUPER + CTRL + RIGHT", "Escritorio siguiente", hl.dsp.focus({ workspac
 -- Botón físico de encendido: panel de sesión estilo Caelestia (kaycabel.sesion).
 -- Reemplaza el "Power menu" de Omarchy. Para volver, borra este bloque.
 o.rebind("XF86PowerOff", "Panel de sesión", { panel = "kaycabel.sesion" })
+
+-- Buscar en internet o calcular (caja del menú de Omarchy)
+o.bind("SUPER + B", "Buscar o calcular", os.getenv("HOME") .. "/.local/bin/buscar-rapido")
