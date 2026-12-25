@@ -304,6 +304,20 @@ Item {
     function open() { root.menuAbierto = true }
     function close() { root.menuAbierto = false }
     function dropshelf() { root.estanteAbierto = !root.estanteAbierto }
+    function muestrario() { root.muestrarioAbierto = !root.muestrarioAbierto }
+  }
+
+  // ---- Muestrario del Estilo Kay (no existe mientras está cerrado) ----
+  property bool muestrarioAbierto: false
+  Loader {
+    id: cargaMuestrario
+    active: root.muestrarioAbierto
+    source: Qt.resolvedUrl("../kaycabel.estilo/Muestrario.qml")
+    Connections {
+      target: cargaMuestrario.item
+      ignoreUnknownSignals: true
+      function onCerrar() { root.muestrarioAbierto = false }
+    }
   }
 
   // ---- Ventana con los widgets ----

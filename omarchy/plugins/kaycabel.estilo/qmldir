@@ -1,0 +1,12 @@
+module kaycabel.estilo
+singleton Estilo 1.0 Estilo.qml
+Vidrio 1.0 Vidrio.qml
+Texto 1.0 Texto.qml
+Icono 1.0 Icono.qml
+Boton 1.0 Boton.qml
+Chip 1.0 Chip.qml
+Interruptor 1.0 Interruptor.qml
+Opcion 1.0 Opcion.qml
+ImagenRedonda 1.0 ImagenRedonda.qml
+Campo 1.0 Campo.qml
+Separador 1.0 Separador.qml
