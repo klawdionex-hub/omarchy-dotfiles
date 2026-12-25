@@ -33,6 +33,23 @@ Item {
       } catch (e) {}
     }
   }
+  // Posición en pantalla (se arrastra desde el encabezado y se recuerda)
+  property int posX: 44
+  property int posY: 34
+  FileView {
+    id: archivoPos
+    path: estante.w.carpeta + "/dropshelf-posicion.json"
+    printErrors: false
+    onLoaded: {
+      try {
+        var d = JSON.parse(archivoPos.text())
+        if (typeof d.x === "number") estante.posX = d.x
+        if (typeof d.y === "number") estante.posY = d.y
+      } catch (e) {}
+    }
+  }
+  function guardarPos() { archivoPos.setText(JSON.stringify({ x: estante.posX, y: estante.posY }) + "\n") }
+
   function guardar(l) {
     estante.items = l
     archivo.setText(JSON.stringify(l, null, 2) + "\n")
@@ -75,7 +92,7 @@ Item {
       id: ventana
       screen: Quickshell.screens[0]
       anchors { top: true; left: true }
-      margins { left: 44; top: 34 }
+      margins { left: estante.posX; top: estante.posY }
       implicitWidth: 330
       implicitHeight: cuerpo.implicitHeight + 24
       color: "transparent"
@@ -125,10 +142,27 @@ Item {
         width: parent.width - 28
         spacing: 10
 
-        // Encabezado
+        // Encabezado (agárralo para mover la bandeja)
         Item {
           width: parent.width
           height: 26
+          MouseArea {
+            id: asa
+            anchors.fill: parent
+            cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+            property real px: 0
+            property real py: 0
+            onPressed: function(m) { px = m.x; py = m.y }
+            // La ventana se mueve con el mouse: se suma lo que se alejó del punto agarrado
+            onPositionChanged: function(m) {
+              if (!pressed) return
+              var pant = ventana.screen
+              estante.posX = Math.max(0, Math.min(pant.width - ventana.implicitWidth, estante.posX + Math.round(m.x - px)))
+              estante.posY = Math.max(0, Math.min(pant.height - ventana.implicitHeight, estante.posY + Math.round(m.y - py)))
+            }
+            onReleased: estante.guardarPos()
+            onDoubleClicked: { estante.posX = 44; estante.posY = 34; estante.guardarPos() }
+          }
           Row {
             anchors.verticalCenter: parent.verticalCenter
             x: 4; spacing: 10
