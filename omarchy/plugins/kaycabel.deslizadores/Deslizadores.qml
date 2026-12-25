@@ -78,6 +78,13 @@ Item {
     if (dentro) { cerrar.stop(); root.abierto = true }
     else if (!arrastrando) cerrar.restart()
   }
+  // La orilla solo abre si el mouse se queda quieto ahí un momento
+  // (así no estorba a la barra de desplazamiento de las ventanas).
+  Timer { id: espera; interval: 300; onTriggered: root.revisarCierre(true) }
+  function tocarOrilla(dentro) {
+    if (dentro) { if (!root.abierto) espera.restart(); else cerrar.stop() }
+    else { espera.stop(); if (root.abierto) root.revisarCierre(false) }
+  }
   property bool arrastrando: false
   onArrastrandoChanged: if (!arrastrando) cerrar.restart()
 
@@ -106,10 +113,11 @@ Item {
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.namespace: "kaycabel-deslizadores-zona"
-        WlrLayershell.layer: WlrLayer.Overlay
+        // Capa Top: las ventanas en pantalla completa la tapan (juegos, videos)
+        WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         HoverHandler {
-          onHoveredChanged: root.revisarCierre(hovered)
+          onHoveredChanged: root.tocarOrilla(hovered)
         }
       }
 

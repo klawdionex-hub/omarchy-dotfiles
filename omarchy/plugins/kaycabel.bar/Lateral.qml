@@ -230,7 +230,16 @@ Item {
 
       Item { id: tira; x: 0; y: 0; width: 2; height: parent.height }
 
-      HoverHandler { onHoveredChanged: ventana.encima = hovered }
+      // Cerrada: el mouse debe quedarse un momento en la orilla para abrirla
+      // (así no estorba al usar la orilla de las ventanas).
+      Timer { id: espera; interval: 300; onTriggered: ventana.encima = true }
+      HoverHandler {
+        onHoveredChanged: {
+          if (!hovered) { espera.stop(); ventana.encima = false }
+          else if (ventana.abierta) ventana.encima = true
+          else espera.restart()
+        }
+      }
 
       Item {
         id: contenido

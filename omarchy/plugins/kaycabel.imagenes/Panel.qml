@@ -53,10 +53,10 @@ Item {
   }
   function buscar(url) {
     root.dismiss()
-    Quickshell.execDetached([root.home + "/.local/bin/guardar-gifs-descargados", "30"])
+    Quickshell.execDetached([root.home + "/.local/bin/guardar-gifs-descargados", "10"])
     Quickshell.execDetached(["xdg-open", url])
     Quickshell.execDetached(["notify-send", "-a", "Imágenes", "-u", "low", "Buscando GIFs",
-      "Lo que descargues en los próximos 30 minutos se guarda solo en la carpeta GIFs."])
+      "Los GIF que descargues en los próximos 10 minutos se guardan solos en la carpeta GIFs."])
   }
 
   property real s: opened ? 1 : 0
