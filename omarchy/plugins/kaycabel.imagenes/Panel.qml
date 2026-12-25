@@ -113,7 +113,23 @@ Item {
       id: teclas
       focus: true
       Keys.onPressed: function(event) {
-        if (event.key === Qt.Key_Escape) { root.dismiss(); event.accepted = true }
+        if (event.key === Qt.Key_Escape) { root.dismiss(); event.accepted = true; return }
+        // Flechas para moverse entre las imágenes, Enter para elegir
+        var n = cuadricula.count
+        if (n === 0) return
+        var cols = Math.max(1, Math.round(cuadricula.width / cuadricula.cellWidth))
+        var i = cuadricula.currentIndex
+        if (event.key === Qt.Key_Right) i = i < 0 ? 0 : Math.min(n - 1, i + 1)
+        else if (event.key === Qt.Key_Left) i = i < 0 ? 0 : Math.max(0, i - 1)
+        else if (event.key === Qt.Key_Down) i = i < 0 ? 0 : Math.min(n - 1, i + cols)
+        else if (event.key === Qt.Key_Up) i = i < 0 ? 0 : Math.max(0, i - cols)
+        else if (event.key === Qt.Key_PageDown) i = Math.min(n - 1, Math.max(0, i) + cols * 3)
+        else if (event.key === Qt.Key_PageUp) i = Math.max(0, i - cols * 3)
+        else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && i >= 0) { root.elegir(archivos.get(i, "filePath")); event.accepted = true; return }
+        else return
+        cuadricula.currentIndex = i
+        cuadricula.positionViewAtIndex(i, GridView.Contain)
+        event.accepted = true
       }
     }
     onVisibleChanged: if (visible) Qt.callLater(function() { teclas.forceActiveFocus() })
@@ -166,11 +182,14 @@ Item {
         clip: true
         model: archivos
         boundsBehavior: Flickable.StopAtBounds
+        currentIndex: -1
 
         delegate: Item {
           id: mini
           required property string filePath
           required property string fileName
+          required property int index
+          readonly property bool elegida: cuadricula.currentIndex === index
           width: root.celda
           height: root.celda
 
@@ -178,10 +197,10 @@ Item {
             id: caja
             anchors.fill: parent
             anchors.margins: 6
-            scale: areaM.containsMouse ? 1.05 : 1
+            scale: areaM.containsMouse || mini.elegida ? 1.05 : 1
             Behavior on scale { NumberAnimation { duration: Style.duration(150); easing.type: K.Estilo.curva } }
 
-            Rectangle { anchors.fill: parent; radius: 16; color: Qt.rgba(1, 1, 1, areaM.containsMouse ? 0.16 : 0.07) }
+            Rectangle { anchors.fill: parent; radius: 16; color: Qt.rgba(1, 1, 1, areaM.containsMouse || mini.elegida ? 0.16 : 0.07) }
             AnimatedImage {
               id: img
               anchors.fill: parent

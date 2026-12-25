@@ -48,7 +48,7 @@ Rectangle {
 
   function buscar(reiniciar) {
     if (cargando) return
-    if (reiniciar) { pagina = 1; resultados = [] }
+    if (reiniciar) { pagina = 1; resultados = []; rejilla.currentIndex = -1 }
     cargando = true
     error = ""
     var q = consulta.trim()
@@ -72,13 +72,27 @@ Rectangle {
         var nuevos = (d.data || []).filter(function(i) {
           return i && typeof i.path === "string" && /^https:\/\/w\.wallhaven\.cc\/full\//.test(i.path)
         }).map(function(i) { return { id: i.id, mini: i.thumbs.small, ruta: i.path, res: i.resolution } })
+        // Al sumar fondos la lista se rehace: conservar la selección y el desplazamiento
+        var indice = rejilla.currentIndex, y = rejilla.contentY, conFoco = rejilla.activeFocus
         bus.resultados = bus.resultados.concat(nuevos)
+        if (indice >= 0) { rejilla.currentIndex = indice; rejilla.contentY = y; if (conFoco) rejilla.forceActiveFocus() }
         bus.ultima = d.meta ? d.meta.last_page : 1
         if (bus.resultados.length === 0) bus.error = "Sin resultados. Prueba otra palabra o quita el filtro de tono."
       } catch (e) { bus.error = "Respuesta inesperada de Wallhaven." }
     }
     x.open("GET", url)
     x.send()
+  }
+
+  function poner(i) {
+    var r = resultados[i]
+    if (!r) return
+    poniendo = r.id
+    limpiar.restart()
+    principal.ejecutar([Quickshell.env("HOME") + "/.local/bin/fondo-wallhaven", r.ruta])
+  }
+  function cargarMas() {
+    if (resultados.length > 0 && pagina < ultima && !cargando) { pagina += 1; buscar(false) }
   }
 
   onAbiertoChanged: {
@@ -125,6 +139,9 @@ Rectangle {
           maximumLength: 80
           onAccepted: { bus.consulta = text; bus.buscar(true) }
           Keys.onEscapePressed: bus.cerrar()
+          // Flecha abajo: pasar a los fondos y moverse con las flechas
+          Keys.onDownPressed: if (bus.resultados.length > 0) { rejilla.forceActiveFocus(); if (rejilla.currentIndex < 0) rejilla.currentIndex = 0 }
+          Keys.onTabPressed: if (bus.resultados.length > 0) { rejilla.forceActiveFocus(); if (rejilla.currentIndex < 0) rejilla.currentIndex = 0 }
           Texto {
             visible: campo.text === ""
             anchors.verticalCenter: parent.verticalCenter
@@ -179,20 +196,40 @@ Rectangle {
         cellHeight: cellWidth * 0.66
         model: bus.resultados
         cacheBuffer: 0
-        onAtYEndChanged: if (atYEnd && bus.resultados.length > 0 && bus.pagina < bus.ultima && !bus.cargando) { bus.pagina += 1; bus.buscar(false) }
+        currentIndex: -1
+        keyNavigationEnabled: true
+        highlightMoveDuration: K.Estilo.dur(K.Estilo.normal)
+        // Flechas: moverse; Enter: poner; Re Pág/Av Pág: saltar; arriba en la primera fila: volver a la búsqueda
+        Keys.onReturnPressed: bus.poner(currentIndex)
+        Keys.onEnterPressed: bus.poner(currentIndex)
+        Keys.onEscapePressed: bus.cerrar()
+        Keys.onUpPressed: function(e) { if (currentIndex < 4) campo.forceActiveFocus(); else moveCurrentIndexUp() }
+        Keys.onPressed: function(e) {
+          var porPagina = Math.max(4, Math.floor(height / cellHeight) * 4)
+          if (e.key === Qt.Key_PageDown) { currentIndex = Math.min(count - 1, currentIndex + porPagina); e.accepted = true }
+          else if (e.key === Qt.Key_PageUp) { currentIndex = Math.max(0, currentIndex - porPagina); e.accepted = true }
+          else if (e.key === Qt.Key_Home) { currentIndex = 0; e.accepted = true }
+          else if (e.key === Qt.Key_End) { currentIndex = count - 1; e.accepted = true }
+        }
+        // Cerca del final (con mouse o con flechas) se cargan más fondos
+        onAtYEndChanged: if (atYEnd) bus.cargarMas()
+        onCurrentIndexChanged: if (currentIndex >= count - 4) bus.cargarMas()
 
         delegate: Item {
           id: celda
           required property var modelData
           width: rejilla.cellWidth
           height: rejilla.cellHeight
+          required property int index
           HoverHandler { id: sobre }
+          readonly property bool elegida: rejilla.activeFocus && rejilla.currentIndex === index
+          readonly property bool resaltada: sobre.hovered || elegida
 
           Item {
             id: marco
             anchors.fill: parent
             anchors.margins: 5
-            scale: sobre.hovered ? 1.03 : 1
+            scale: celda.elegida ? 1.05 : (sobre.hovered ? 1.03 : 1)
             Behavior on scale { NumberAnimation { duration: Style.duration(140); easing.type: K.Estilo.curva } }
             Rectangle { anchors.fill: parent; radius: 12; color: K.Estilo.rellenoSuave }
             Image {
@@ -209,14 +246,14 @@ Rectangle {
             MultiEffect { anchors.fill: parent; source: img; maskEnabled: true; maskSource: msk; visible: img.status === Image.Ready }
             // Resolución y estado al pasar el mouse
             Rectangle {
-              visible: sobre.hovered || bus.poniendo === celda.modelData.id
+              visible: celda.resaltada || bus.poniendo === celda.modelData.id
               anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
               height: 24
               radius: 12
               color: K.Estilo.velo
               Texto {
                 anchors.centerIn: parent
-                text: bus.poniendo === celda.modelData.id ? "Descargando…" : celda.modelData.res
+                text: bus.poniendo === celda.modelData.id ? "Descargando…" : (celda.elegida ? "\u{F0311}  " + celda.modelData.res : celda.modelData.res)
                 font.pixelSize: 11
               }
             }
@@ -224,11 +261,7 @@ Rectangle {
           MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
-            onClicked: {
-              bus.poniendo = celda.modelData.id
-              limpiar.restart()
-              bus.principal.ejecutar([Quickshell.env("HOME") + "/.local/bin/fondo-wallhaven", celda.modelData.ruta])
-            }
+            onClicked: { rejilla.currentIndex = celda.index; bus.poner(celda.index) }
           }
         }
       }

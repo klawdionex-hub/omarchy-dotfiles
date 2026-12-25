@@ -69,6 +69,14 @@ Siempre con `as K` (así no choca con piezas propias del plugin que se llamen ig
 - Meta: shell en reposo ≈ 0 % de CPU (medir con /proc/<pid>/stat, 10-15 s,
   en un escritorio vacío; la terminal animada infla la cifra de Hyprland).
 
+**Teclado**
+- Toda lista o cuadrícula con foco de teclado se recorre con flechas
+  (Re Pág/Av Pág para saltar), Enter elige y Esc cierra; la elegida se resalta
+  igual que con el mouse (escala 1.05 + relleno más claro).
+- Desde una caja de búsqueda, flecha abajo (o Tab) pasa a los resultados y
+  flecha arriba en la primera fila regresa.
+- Si la lista carga más al final, conservar selección y desplazamiento al sumar.
+
 **Batería y rendimiento**
 - Todo panel dentro de un `Loader`: cerrado no existe y no gasta.
 - Temporizadores solo mientras algo se ve (`running: visible && ...`).
