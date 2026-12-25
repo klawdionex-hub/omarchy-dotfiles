@@ -52,11 +52,12 @@ Item {
   property bool encimaBarra: false
   Connections {
     target: lateral.bar
-    function onActivePopoutChanged() { if (lateral.bar.activePopout) lateral.bandejaAbierta = false }
+    function onActivePopoutChanged() { if (lateral.bar.activePopout) { lateral.bandejaAbierta = false; lateral.cerrarVista() } }
   }
   Bandeja { lateral: lateral; bar: lateral.bar }
 
-  // Vista previa de apps (VistaApp.qml): 1.5 s con el cursor sobre una app
+  // Vista previa (VistaApp.qml para apps, VistaAjuste.qml para Wi-Fi, Bluetooth,
+  // volumen y batería): 1 s con el cursor encima. Ids de ajustes: "ajuste:<widget>"
   property string vistaId: ""
   property real vistaY: 0
   property string vistaPantalla: ""
@@ -70,7 +71,7 @@ Item {
     return null
   }
   function pedirVista(id, y, pantalla) {
-    if (ocultos["vista"] || bandejaAbierta) return
+    if (ocultos["vista"] || bandejaAbierta || panelPropio) return
     encimaIcono = true
     cerrarVistaTimer.stop()
     vistaPantalla = pantalla
@@ -84,11 +85,14 @@ Item {
     if (vistaId !== "") cerrarVistaTimer.restart()
   }
   function cerrarVista() { esperaVista.stop(); vistaId = "" }
-  Timer { id: esperaVista; interval: 1500; onTriggered: { lateral.vistaY = lateral.candidatoY; lateral.vistaId = lateral.candidatoId } }
+  readonly property string vistaAjuste: vistaId.indexOf("ajuste:") === 0 ? vistaId.slice(7) : ""
+  readonly property var conVistaAjuste: ["omarchy.network", "omarchy.bluetooth", "omarchy.audio", "omarchy.power"]
+  Timer { id: esperaVista; interval: 1000; onTriggered: { lateral.vistaY = lateral.candidatoY; lateral.vistaId = lateral.candidatoId } }
   Timer { id: cerrarVistaTimer; interval: 350; onTriggered: if (!lateral.encimaVista && !lateral.encimaIcono) lateral.vistaId = "" }
   onEncimaVistaChanged: if (!encimaVista && !encimaIcono && vistaId !== "") cerrarVistaTimer.restart()
   onBandejaAbiertaChanged: if (bandejaAbierta) cerrarVista()
   VistaApp { lateral: lateral; bar: lateral.bar }
+  VistaAjuste { lateral: lateral; bar: lateral.bar }
 
   // Panel abierto de un widget de esta barra (para no cerrarla y para que la barra de arriba no se encienda)
   readonly property bool panelPropio: !!bar.activePopout && bar.esLateral(bar.activePopout)
@@ -608,6 +612,24 @@ Item {
               width: lateral.grosor
               // (sin "visible" propio: el del widget hereda el de la celda y se trabaría)
               height: widget && widget.visible ? widget.implicitHeight : 0
+
+              // Bolita que se ilumina al pasar el cursor (como en las apps)
+              Rectangle {
+                anchors.centerIn: parent
+                width: 26; height: Math.min(26, parent.height)
+                radius: 13
+                color: sobreCelda.hovered && celda.height > 0 ? K.Estilo.rellenoFuerte : "transparent"
+                Behavior on color { ColorAnimation { duration: K.Estilo.dur(K.Estilo.rapida) } }
+              }
+              // 1 s encima: vista previa de Wi-Fi, Bluetooth, volumen o batería
+              HoverHandler {
+                id: sobreCelda
+                onHoveredChanged: {
+                  if (lateral.conVistaAjuste.indexOf(celda.modelData) < 0) return
+                  if (hovered) lateral.pedirVista("ajuste:" + celda.modelData, celda.mapToItem(null, 0, celda.height / 2).y, ventana.modelData.name)
+                  else lateral.soltarVista()
+                }
+              }
 
               Loader {
                 id: carga
