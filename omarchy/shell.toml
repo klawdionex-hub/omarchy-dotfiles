@@ -3,3 +3,10 @@
 [popups]
 background-alpha = 0.35
 border-width = 0
+
+# Tarjetas de notificación con el vidrio gris del Estilo Kay (2026-12-25):
+# sin borde de color, barrita de tiempo gris; el difuminado lo pone looknfeel.lua.
+[notifications]
+background-alpha = 0.55
+border-width = 0
+countdown = "#9e9e9e"

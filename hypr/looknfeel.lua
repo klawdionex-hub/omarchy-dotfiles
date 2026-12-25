@@ -64,7 +64,7 @@ hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 4.5, bezier = 
 -- difumina el fondo de pantalla (pedido 2026-12-22). Para quitarlo, borra este bloque.
 require("default.hypr.glass")()
 hl.layer_rule({
-  match = { namespace = "^(omarchy-keyboard-panel|kaycabel-puente|kaycabel-sesion|kaycabel-deslizadores|kaycabel-tablero|kaycabel-lateral|kaycabel-menu|kaycabel-dropshelf|kaycabel-imagenes)$" },
+  match = { namespace = "^(omarchy-keyboard-panel|kaycabel-puente|kaycabel-sesion|kaycabel-deslizadores|kaycabel-tablero|kaycabel-lateral|kaycabel-menu|kaycabel-dropshelf|kaycabel-imagenes|omarchy-notifications)$" },
   blur = true,
   ignore_alpha = 0.2,
 })
