@@ -23,9 +23,11 @@ Item {
   readonly property int ancho: 300
 
   // Qué app es, para saber qué mostrar
+  // Mientras se recoge, sigue mostrando la última app (no cambia el texto a medio cerrar)
+  readonly property var appVista: app || ultima
   readonly property string tipo: {
-    if (!app) return ""
-    var i = String(app.id).toLowerCase()
+    if (!appVista) return ""
+    var i = String(appVista.id).toLowerCase()
     if (i.indexOf("spotify") >= 0) return "spotify"
     if (i.indexOf("discord") >= 0) return "discord"
     if (i.indexOf("whatsapp") >= 0) return "whatsapp"
@@ -33,8 +35,8 @@ Item {
     return "otra"
   }
   readonly property string nombreApp: ({ spotify: "Spotify", discord: "Discord", whatsapp: "WhatsApp", claude: "Claude" })[tipo]
-                                       || (app ? app.nombre : "")
-  readonly property string tituloVentana: app && app.ventanas.length > 0 ? String(app.ventanas[0].title || "") : ""
+                                       || (appVista ? appVista.nombre : "")
+  readonly property string tituloVentana: appVista && appVista.ventanas.length > 0 ? String(appVista.ventanas[0].title || "") : ""
   // "(191) Discord | Amigos" → 191
   readonly property int sinLeer: {
     var m = tituloVentana.match(/^\((\d+)\)/)
@@ -80,15 +82,25 @@ Item {
   property real visibilidad: 0
   property var ultima: null            // lo último mostrado, para dibujar mientras se desinfla
   onAppChanged: if (app) ultima = app
+  // Estilo Caelestia: al abrir, el vidrio se extiende desde la barra y el contenido
+  // aparece mientras se estira; al cerrar, el contenido se apaga primero y el vidrio
+  // se recoge de regreso dentro de la barra (sin desvanecerse de golpe).
   onActivaChanged: {
-    if (activa) { desinflar.stop(); apagar.stop(); inflar.restart(); encender.restart() }
-    else { inflar.stop(); encender.stop(); desinflar.restart(); apagar.restart() }
+    if (activa) { recoger.stop(); apagar.stop(); extender.restart(); encender.restart() }
+    else { extender.stop(); encender.stop(); apagar.restart(); recoger.restart() }
   }
-  // Sale de la barra como una extensión suya (se estira hacia la derecha) y vuelve a meterse al cerrar
-  NumberAnimation { id: inflar; target: vista; property: "inflado"; to: 1; duration: Style.duration(300); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut }
-  NumberAnimation { id: encender; target: vista; property: "visibilidad"; to: 1; duration: Style.duration(160); easing.type: K.Estilo.curva }
-  NumberAnimation { id: desinflar; target: vista; property: "inflado"; to: 0; duration: Style.duration(200); easing.type: Easing.InCubic }
-  NumberAnimation { id: apagar; target: vista; property: "visibilidad"; to: 0; duration: Style.duration(180); easing.type: K.Estilo.curva }
+  NumberAnimation { id: extender; target: vista; property: "inflado"; to: 1; duration: Style.duration(360); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut }
+  SequentialAnimation {
+    id: encender
+    PauseAnimation { duration: Style.duration(110) }
+    NumberAnimation { target: vista; property: "visibilidad"; to: 1; duration: Style.duration(200); easing.type: K.Estilo.curva }
+  }
+  NumberAnimation { id: apagar; target: vista; property: "visibilidad"; to: 0; duration: Style.duration(110); easing.type: K.Estilo.curva }
+  SequentialAnimation {
+    id: recoger
+    PauseAnimation { duration: Style.duration(50) }
+    NumberAnimation { target: vista; property: "inflado"; to: 0; duration: Style.duration(280); easing.type: Easing.InOutCubic }
+  }
 
   function tiempo(s) {
     s = Math.max(0, Math.floor(Number(s) || 0))
@@ -112,7 +124,7 @@ Item {
       required property var modelData
       screen: modelData
       readonly property bool aqui: vista.lateral.vistaPantalla === "" || vista.lateral.vistaPantalla === modelData.name
-      visible: aqui && (vista.activa || vista.visibilidad > 0.01)
+      visible: aqui && (vista.activa || vista.inflado > 0.001)
       // Igual que la barra lateral: empieza debajo de la barra de arriba
       anchors { top: true; bottom: true; left: true }
       exclusionMode: ExclusionMode.Normal
@@ -125,23 +137,21 @@ Item {
       mask: Region { item: vista.activa ? burbuja : null }
 
       // Curvas que unen la burbuja con la barra (arriba y abajo)
-      readonly property real oy: Math.min(burbuja.height, Math.max(0, vista.lateral.vistaY - burbuja.y))
-      readonly property real ys: 0.9 + 0.1 * vista.inflado
       Union {
         x: vista.lateral.grosor
-        r: 14 * vista.inflado
-        y: burbuja.y + ventana.oy * (1 - ventana.ys) - r
+        r: Math.min(14, vista.ancho * vista.inflado)
+        y: burbuja.y - r
         arriba: true
         color: vista.lateral.colorVidrio
-        opacity: vista.visibilidad
+        visible: vista.inflado > 0.001
       }
       Union {
         x: vista.lateral.grosor
-        r: 14 * vista.inflado
-        y: burbuja.y + ventana.oy + (burbuja.height - ventana.oy) * ventana.ys
+        r: Math.min(14, vista.ancho * vista.inflado)
+        y: burbuja.y + burbuja.height
         arriba: false
         color: vista.lateral.colorVidrio
-        opacity: vista.visibilidad
+        visible: vista.inflado > 0.001
       }
 
       Item {
@@ -151,20 +161,14 @@ Item {
         y: Math.round(Math.max(10, Math.min(ventana.height - height - 10, vista.lateral.vistaY - 40)))
         width: vista.ancho
         height: contenidoVista.implicitHeight
-        Behavior on y { enabled: vista.visibilidad > 0.9; NumberAnimation { duration: K.Estilo.dur(K.Estilo.suave); easing.type: K.Estilo.curva } }
-        opacity: vista.visibilidad
-        transform: Scale {
-          origin.x: 0
-          origin.y: Math.min(burbuja.height, Math.max(0, vista.lateral.vistaY - burbuja.y))
-          xScale: Math.max(0.001, vista.inflado); yScale: 0.9 + 0.1 * vista.inflado
-        }
+        Behavior on y { enabled: vista.inflado > 0.9; NumberAnimation { duration: K.Estilo.dur(K.Estilo.suave); easing.type: K.Estilo.curva } }
         HoverHandler { onHoveredChanged: vista.lateral.encimaVista = hovered }
 
         // Todo recortado a la forma de burbuja
         // Forma: esquinas redondas solo del lado derecho (el izquierdo se pega a la barra)
         Item {
           id: mascara; anchors.fill: parent; visible: false; layer.enabled: true; clip: true
-          Rectangle { x: -22; width: parent.width + 22; height: parent.height; radius: 22 }
+          Rectangle { x: -22; width: vista.ancho * vista.inflado + 22; height: parent.height; radius: 22 }
         }
         Item {
           id: contenidoVista
@@ -180,6 +184,7 @@ Item {
           Item {
             id: fondo
             width: parent.width; height: 100
+            opacity: vista.visibilidad
             Rectangle { anchors.fill: parent; color: K.Estilo.rellenoFuerte }
             // Sin imagen: el icono de la app grande y tenue
             Image {
@@ -235,6 +240,7 @@ Item {
 
           Column {
             id: columna
+            opacity: vista.visibilidad
             x: 16; y: fondo.height - 30
             width: parent.width - 32
             spacing: 10

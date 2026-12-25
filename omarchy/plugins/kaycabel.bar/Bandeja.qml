@@ -77,13 +77,20 @@ Item {
         Keys.onEscapePressed: bandeja.lateral.bandejaAbierta = false
 
         property real s: ventana.activa ? 1 : 0
-        Behavior on s { NumberAnimation { duration: K.Estilo.dur(ventana.activa ? K.Estilo.suave : 160); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
+        // Se extiende desde la barra al abrir y se recoge dentro de ella al cerrar (estilo Caelestia)
+        Behavior on s {
+          NumberAnimation {
+            duration: Style.duration(ventana.activa ? 360 : 300)
+            easing.type: ventana.activa ? Easing.OutCubic : Easing.InOutCubic
+          }
+        }
 
         readonly property real xb: bandeja.lateral.grosor
-        readonly property real r: 14
+        readonly property real r: Math.min(14, bandeja.ancho * s)
         readonly property real py: 14
         readonly property real ph: Math.min(height - py - 14, Math.max(150, 64 + lista.contentHeight + 14))
-        readonly property real x1: xb + bandeja.ancho * (0.92 + 0.08 * s)
+        readonly property real x1: xb + Math.max(0.5, bandeja.ancho * s)
+        readonly property real rr: Math.max(0.01, Math.min(bandeja.radio, (x1 - xb) / 2))
 
         // Solo el panel recibe el mouse
         Item {
@@ -97,7 +104,7 @@ Item {
 
         Shape {
           anchors.fill: parent
-          opacity: forma.s
+          visible: forma.s > 0.001
           preferredRendererType: Shape.CurveRenderer
           ShapePath {
             fillColor: bandeja.lateral.colorVidrio
@@ -105,13 +112,13 @@ Item {
             strokeWidth: 0
             startX: forma.xb
             startY: forma.py - forma.r
-            PathArc { x: forma.xb + forma.r; y: forma.py; radiusX: forma.r; radiusY: forma.r; direction: PathArc.Counterclockwise }
-            PathLine { x: forma.x1 - bandeja.radio; y: forma.py }
-            PathArc { x: forma.x1; y: forma.py + bandeja.radio; radiusX: bandeja.radio; radiusY: bandeja.radio }
-            PathLine { x: forma.x1; y: forma.py + forma.ph - bandeja.radio }
-            PathArc { x: forma.x1 - bandeja.radio; y: forma.py + forma.ph; radiusX: bandeja.radio; radiusY: bandeja.radio }
+            PathArc { x: forma.xb + forma.r; y: forma.py; radiusX: Math.max(0.01, forma.r); radiusY: Math.max(0.01, forma.r); direction: PathArc.Counterclockwise }
+            PathLine { x: forma.x1 - forma.rr; y: forma.py }
+            PathArc { x: forma.x1; y: forma.py + forma.rr; radiusX: forma.rr; radiusY: forma.rr }
+            PathLine { x: forma.x1; y: forma.py + forma.ph - forma.rr }
+            PathArc { x: forma.x1 - forma.rr; y: forma.py + forma.ph; radiusX: forma.rr; radiusY: forma.rr }
             PathLine { x: forma.xb + forma.r; y: forma.py + forma.ph }
-            PathArc { x: forma.xb; y: forma.py + forma.ph + forma.r; radiusX: forma.r; radiusY: forma.r; direction: PathArc.Counterclockwise }
+            PathArc { x: forma.xb; y: forma.py + forma.ph + forma.r; radiusX: Math.max(0.01, forma.r); radiusY: Math.max(0.01, forma.r); direction: PathArc.Counterclockwise }
             PathLine { x: forma.xb; y: forma.py - forma.r }
           }
         }
@@ -121,8 +128,8 @@ Item {
           x: forma.xb + 16; y: forma.py + 12
           width: bandeja.ancho - 32
           height: forma.ph - 24
-          opacity: Math.max(0, forma.s * 1.4 - 0.4)
-          transform: Translate { x: (1 - forma.s) * -10 }
+          // El contenido sale cuando el vidrio ya casi llegó, y se va primero al cerrar
+          opacity: Math.max(0, (forma.s - 0.6) / 0.4)
 
           // Encabezado
           Item {
