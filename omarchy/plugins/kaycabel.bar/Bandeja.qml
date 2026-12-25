@@ -86,11 +86,15 @@ Item {
         }
 
         readonly property real xb: bandeja.lateral.grosor
-        readonly property real r: Math.min(14, bandeja.ancho * s)
-        readonly property real py: 14
-        readonly property real ph: Math.min(height - py - 14, Math.max(150, 64 + lista.contentHeight + 14))
-        readonly property real x1: xb + Math.max(0.5, bandeja.ancho * s)
-        readonly property real rr: Math.max(0.01, Math.min(bandeja.radio, (x1 - xb) / 2))
+        readonly property real py: 22
+        readonly property real ph: Math.min(height - py - 22, Math.max(150, 64 + lista.contentHeight + 14))
+        // Forma revelada (estilo Caelestia): sale como pancita a la altura de la
+        // campanita y crece a lo ancho y a lo alto; al cerrar se mete en la barra.
+        readonly property real oy: Math.min(ph, Math.max(0, 78 - py))   // centro de la campanita
+        readonly property real altoMin: 34
+        readonly property real altoV: altoMin + (ph - altoMin) * s
+        readonly property real arribaV: py + oy * (1 - altoV / Math.max(1, ph))
+        readonly property real anchoV: bandeja.ancho * s
 
         // Solo el panel recibe el mouse
         Item {
@@ -102,30 +106,24 @@ Item {
         // las tarjetas de encima no lo tapen (la máscara ya limita a la bandeja)
         HoverHandler { onHoveredChanged: bandeja.encimaPanel = hovered }
 
-        Shape {
-          anchors.fill: parent
-          visible: forma.s > 0.001
-          preferredRendererType: Shape.CurveRenderer
-          ShapePath {
-            fillColor: bandeja.lateral.colorVidrio
-            strokeColor: "transparent"
-            strokeWidth: 0
-            startX: forma.xb
-            startY: forma.py - forma.r
-            PathArc { x: forma.xb + forma.r; y: forma.py; radiusX: Math.max(0.01, forma.r); radiusY: Math.max(0.01, forma.r); direction: PathArc.Counterclockwise }
-            PathLine { x: forma.x1 - forma.rr; y: forma.py }
-            PathArc { x: forma.x1; y: forma.py + forma.rr; radiusX: forma.rr; radiusY: forma.rr }
-            PathLine { x: forma.x1; y: forma.py + forma.ph - forma.rr }
-            PathArc { x: forma.x1 - forma.rr; y: forma.py + forma.ph; radiusX: forma.rr; radiusY: forma.rr }
-            PathLine { x: forma.xb + forma.r; y: forma.py + forma.ph }
-            PathArc { x: forma.xb; y: forma.py + forma.ph + forma.r; radiusX: Math.max(0.01, forma.r); radiusY: Math.max(0.01, forma.r); direction: PathArc.Counterclockwise }
-            PathLine { x: forma.xb; y: forma.py - forma.r }
-          }
+        Extension {
+          orilla: forma.xb
+          arriba: forma.arribaV
+          ancho: forma.anchoV
+          alto: forma.altoV
+          curva: 20 * Math.min(1, forma.s * 2.5)
+          color: bandeja.lateral.colorVidrio
         }
 
+        // Recorte con la forma revelada (el contenido no se mueve mientras crece)
+        Item {
+          id: recorteB
+          x: forma.xb; y: forma.arribaV
+          width: forma.anchoV; height: forma.altoV
+          clip: true
         Item {
           id: interior
-          x: forma.xb + 16; y: forma.py + 12
+          x: 16; y: forma.py + 12 - forma.arribaV
           width: bandeja.ancho - 32
           height: forma.ph - 24
           // El contenido sale cuando el vidrio ya casi llegó, y se va primero al cerrar
@@ -311,6 +309,7 @@ Item {
               }
             }
           }
+        }
         }
       }
     }

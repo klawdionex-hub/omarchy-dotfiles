@@ -212,46 +212,44 @@ Item {
       WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
       mask: Region { item: vista.activa ? burbuja : null }
 
-      // Curvas que unen la burbuja con la barra (arriba y abajo)
-      Union {
-        x: vista.lateral.grosor
-        r: Math.min(14, vista.ancho * vista.inflado)
-        y: burbuja.y - r
-        arriba: true
+      // Forma revelada (estilo Caelestia): sale como pancita a la altura del icono
+      // y crece a lo ancho y a lo alto; al cerrar se encoge y se mete en la barra.
+      readonly property real oy: Math.min(burbuja.height, Math.max(0, vista.lateral.vistaY - burbuja.y))
+      readonly property real altoMin: Math.min(34, burbuja.height)
+      readonly property real altoV: altoMin + (burbuja.height - altoMin) * vista.inflado
+      readonly property real arribaV: burbuja.y + oy * (1 - altoV / Math.max(1, burbuja.height))
+      readonly property real anchoV: vista.ancho * vista.inflado
+      Extension {
+        orilla: vista.lateral.grosor
+        arriba: ventana.arribaV
+        ancho: ventana.anchoV
+        alto: ventana.altoV
+        curva: 20 * Math.min(1, vista.inflado * 2.5)
         color: vista.lateral.colorVidrio
-        visible: vista.inflado > 0.001
-      }
-      Union {
-        x: vista.lateral.grosor
-        r: Math.min(14, vista.ancho * vista.inflado)
-        y: burbuja.y + burbuja.height
-        arriba: false
-        color: vista.lateral.colorVidrio
-        visible: vista.inflado > 0.001
       }
 
       Rectangle {
         id: burbuja
         x: vista.lateral.grosor
         y: Math.round(Math.max(10, Math.min(ventana.height - height - 10, vista.lateral.vistaY - 34)))
-        // Crece de ancho desde la barra; lo de adentro queda recortado mientras tanto
-        width: Math.max(1, vista.ancho * vista.inflado)
-        clip: true
+        width: vista.ancho
         height: columna.implicitHeight + 28
         color: "transparent"
-        // Vidrio con esquinas redondas solo del lado derecho (el izquierdo se pega a la barra)
-        Item {
-          anchors.fill: parent; clip: true; z: -1
-          Rectangle { x: -22; width: parent.width + 22; height: parent.height; radius: 22; color: vista.lateral.colorVidrio }
-        }
         Behavior on y { enabled: vista.inflado > 0.9; NumberAnimation { duration: K.Estilo.dur(K.Estilo.suave); easing.type: K.Estilo.curva } }
         Behavior on height { enabled: vista.inflado > 0.9; NumberAnimation { duration: K.Estilo.dur(K.Estilo.normal); easing.type: K.Estilo.curva } }
         HoverHandler { onHoveredChanged: vista.lateral.encimaVista = hovered }
 
+        // Recorte con la forma revelada (el contenido no se mueve mientras crece)
+        Item {
+          id: recorte
+          y: ventana.arribaV - burbuja.y
+          width: ventana.anchoV
+          height: ventana.altoV
+          clip: true
         Column {
           id: columna
           opacity: vista.visibilidad
-          x: 14; y: 14
+          x: 14; y: 14 - recorte.y
           width: vista.ancho - 28
           spacing: 10
 
@@ -394,6 +392,7 @@ Item {
             color: K.Estilo.textoApagado; font.pixelSize: 10
             horizontalAlignment: Text.AlignHCenter
           }
+        }
         }
       }
     }

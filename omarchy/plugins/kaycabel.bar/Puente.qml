@@ -16,7 +16,7 @@ Item {
 
   required property var bar
 
-  readonly property int radio: 14
+  readonly property int radio: 20   // igual que las uniones de la barra lateral (estilo Caelestia)
   readonly property int grosorMarco: Style.gapsOut
   readonly property var bordeSpec: Border.surfaceSpec("popups", "border", Commons.Color.popups.border, Math.max(1, Style.space(2)))
   readonly property real grosorLinea: Math.max(0, Border.left(bordeSpec))

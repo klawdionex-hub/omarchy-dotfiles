@@ -713,7 +713,7 @@ Item {
         }
 
         readonly property real xb: lateral.grosor
-        readonly property real r: lateral.radio * s
+        readonly property real r: 20 * s   // curva de la unión, igual que Extension.qml
         // Crece desde la barra hasta la tarjeta (+1 para tapar la unión)
         readonly property real xf: xb + s * Math.max(0, tx + 1 - xb)
 

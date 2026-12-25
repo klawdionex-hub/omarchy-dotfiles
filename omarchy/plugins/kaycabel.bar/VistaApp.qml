@@ -136,22 +136,20 @@ Item {
       WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
       mask: Region { item: vista.activa ? burbuja : null }
 
-      // Curvas que unen la burbuja con la barra (arriba y abajo)
-      Union {
-        x: vista.lateral.grosor
-        r: Math.min(14, vista.ancho * vista.inflado)
-        y: burbuja.y - r
-        arriba: true
+      // Forma revelada (estilo Caelestia): sale como pancita a la altura del icono
+      // y crece a lo ancho y a lo alto; al cerrar se encoge y se mete en la barra.
+      readonly property real oy: Math.min(burbuja.height, Math.max(0, vista.lateral.vistaY - burbuja.y))
+      readonly property real altoMin: Math.min(34, burbuja.height)
+      readonly property real altoV: altoMin + (burbuja.height - altoMin) * vista.inflado
+      readonly property real arribaV: burbuja.y + oy * (1 - altoV / Math.max(1, burbuja.height))
+      readonly property real anchoV: vista.ancho * vista.inflado
+      Extension {
+        orilla: vista.lateral.grosor
+        arriba: ventana.arribaV
+        ancho: ventana.anchoV
+        alto: ventana.altoV
+        curva: 20 * Math.min(1, vista.inflado * 2.5)
         color: vista.lateral.colorVidrio
-        visible: vista.inflado > 0.001
-      }
-      Union {
-        x: vista.lateral.grosor
-        r: Math.min(14, vista.ancho * vista.inflado)
-        y: burbuja.y + burbuja.height
-        arriba: false
-        color: vista.lateral.colorVidrio
-        visible: vista.inflado > 0.001
       }
 
       Item {
@@ -168,7 +166,13 @@ Item {
         // Forma: esquinas redondas solo del lado derecho (el izquierdo se pega a la barra)
         Item {
           id: mascara; anchors.fill: parent; visible: false; layer.enabled: true; clip: true
-          Rectangle { x: -22; width: vista.ancho * vista.inflado + 22; height: parent.height; radius: 22 }
+          Rectangle {
+            x: -22
+            y: ventana.arribaV - burbuja.y
+            width: ventana.anchoV + 22
+            height: ventana.altoV
+            radius: Math.min(22, ventana.anchoV / 2, ventana.altoV / 2)
+          }
         }
         Item {
           id: contenidoVista
@@ -178,7 +182,6 @@ Item {
           layer.enabled: true
           layer.effect: MultiEffect { maskEnabled: true; maskSource: mascara }
 
-          Rectangle { anchors.fill: parent; color: vista.lateral.colorVidrio }
 
           // ---- Fondo de perfil ----
           Item {
