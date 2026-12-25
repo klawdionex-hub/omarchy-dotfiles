@@ -91,30 +91,39 @@ Item {
     sourceComponent: PanelWindow {
       id: ventana
       screen: Quickshell.screens[0]
-      anchors { top: true; left: true }
-      margins { left: estante.posX; top: estante.posY }
-      implicitWidth: 330
-      implicitHeight: cuerpo.implicitHeight + 24
+      // Capa a pantalla completa y transparente: la tarjeta se mueve DENTRO de ella
+      // (mover la ventana entera iba con retraso y la hacía saltar al arrastrar).
+      // Solo la tarjeta recibe el mouse; el resto de la pantalla queda libre.
+      anchors { top: true; bottom: true; left: true; right: true }
       color: "transparent"
+      mask: Region { item: estante.w.estanteAbierto ? tarjeta : null }
       exclusionMode: ExclusionMode.Ignore
       WlrLayershell.namespace: "kaycabel-dropshelf"
       WlrLayershell.layer: WlrLayer.Top
       WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
+      Item {
+      id: tarjeta
+      x: Math.max(0, Math.min(ventana.width - width, estante.posX))
+      y: Math.max(0, Math.min(ventana.height - height, estante.posY))
+      width: 330
+      height: cuerpo.implicitHeight + 24
+      // Toda la tarjeta (fondo y contenido) aparece y se va con fundido
+      opacity: 0
+      scale: 0.96
+      transformOrigin: Item.TopLeft
+      Component.onCompleted: {
+        opacity = Qt.binding(function() { return estante.w.estanteAbierto ? 1 : 0 })
+        scale = Qt.binding(function() { return estante.w.estanteAbierto ? 1 : 0.96 })
+      }
+      Behavior on opacity { NumberAnimation { duration: Style.duration(180); easing.type: K.Estilo.curva } }
+      Behavior on scale { NumberAnimation { duration: Style.duration(200); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
 
       Rectangle {
         id: fondo
         anchors.fill: parent
         radius: 22
         color: estante.vidrio
-        opacity: 0
-        scale: 0.96
-        transformOrigin: Item.TopLeft
-        Component.onCompleted: {
-          opacity = Qt.binding(function() { return estante.w.estanteAbierto ? 1 : 0 })
-          scale = Qt.binding(function() { return estante.w.estanteAbierto ? 1 : 0.96 })
-        }
-        Behavior on opacity { NumberAnimation { duration: Style.duration(180); easing.type: K.Estilo.curva } }
-        Behavior on scale { NumberAnimation { duration: Style.duration(200); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
         // Resaltado cuando traes archivos encima
         Rectangle {
           anchors.fill: parent
@@ -150,15 +159,18 @@ Item {
             id: asa
             anchors.fill: parent
             cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-            property real px: 0
-            property real py: 0
-            onPressed: function(m) { px = m.x; py = m.y }
-            // La ventana se mueve con el mouse: se suma lo que se alejó del punto agarrado
+            property point inicioMouse
+            property point inicioPos
+            // Coordenadas de la capa completa: fijas aunque la tarjeta se mueva
+            onPressed: function(m) {
+              inicioMouse = asa.mapToItem(null, m.x, m.y)
+              inicioPos = Qt.point(tarjeta.x, tarjeta.y)
+            }
             onPositionChanged: function(m) {
               if (!pressed) return
-              var pant = ventana.screen
-              estante.posX = Math.max(0, Math.min(pant.width - ventana.implicitWidth, estante.posX + Math.round(m.x - px)))
-              estante.posY = Math.max(0, Math.min(pant.height - ventana.implicitHeight, estante.posY + Math.round(m.y - py)))
+              var p = asa.mapToItem(null, m.x, m.y)
+              estante.posX = Math.round(Math.max(0, Math.min(ventana.width - tarjeta.width, inicioPos.x + p.x - inicioMouse.x)))
+              estante.posY = Math.round(Math.max(0, Math.min(ventana.height - tarjeta.height, inicioPos.y + p.y - inicioMouse.y)))
             }
             onReleased: estante.guardarPos()
             onDoubleClicked: { estante.posX = 44; estante.posY = 34; estante.guardarPos() }
@@ -329,6 +341,7 @@ Item {
             }
           }
         }
+      }
       }
     }
   }
