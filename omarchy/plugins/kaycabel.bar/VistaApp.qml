@@ -191,11 +191,20 @@ Item {
                 GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.35) }
               }
             }
-            HoverHandler { id: sobreFondo }
+            // Clic en cualquier parte del banner (o en el lapicito) para cambiarlo
+            function cambiarFondo() { vista.lateral.cerrarVista(); imagenes.cambiar(vista.lugarFondo, "Fondo de " + vista.nombreApp) }
+            MouseArea {
+              id: areaFondo
+              anchors.fill: parent
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              onClicked: fondo.cambiarFondo()
+            }
             Lapiz {
               anchors { right: parent.right; top: parent.top; margins: 8 }
-              mostrar: sobreFondo.hovered
-              onPulsado: { vista.lateral.cerrarVista(); imagenes.cambiar(vista.lugarFondo, "Fondo de " + vista.nombreApp) }
+              mostrar: true
+              opacity: areaFondo.containsMouse ? 1 : 0.7
+              onPulsado: fondo.cambiarFondo()
             }
           }
 
@@ -230,11 +239,18 @@ Item {
                     layer.effect: MultiEffect { maskEnabled: true; maskSource: mascaraAvatar }
                   }
                 }
-                HoverHandler { id: sobreAvatar }
+                function cambiarFoto() { vista.lateral.cerrarVista(); imagenes.cambiar("perfil-" + (vista.tipo || "otra") + "-avatar", "Tu foto en " + vista.nombreApp) }
+                MouseArea {
+                  id: areaAvatar
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: avatar.cambiarFoto()
+                }
                 Lapiz {
                   x: parent.width - width + 4; y: -4
-                  mostrar: sobreAvatar.hovered
-                  onPulsado: { vista.lateral.cerrarVista(); imagenes.cambiar("perfil-" + (vista.tipo || "otra") + "-avatar", "Tu foto en " + vista.nombreApp) }
+                  mostrar: areaAvatar.containsMouse
+                  onPulsado: avatar.cambiarFoto()
                 }
               }
               Column {
