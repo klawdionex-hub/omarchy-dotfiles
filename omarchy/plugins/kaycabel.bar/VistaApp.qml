@@ -317,7 +317,7 @@ Item {
               text: vista.tituloVentana.replace(/^[^\w¿¡(]+/, "")
             }
 
-            // ---- Últimas notificaciones de la app (WhatsApp: solo quién) ----
+            // ---- Últimas notificaciones de la app ----
             Repeater {
               model: vista.avisosApp
               Rectangle {
@@ -329,8 +329,9 @@ Item {
                   Texto { width: parent.width; text: modelData.summary || ""; font.pixelSize: 12 }
                   Texto {
                     width: parent.width
-                    visible: vista.tipo !== "whatsapp" && text !== ""
-                    text: String(modelData.body || "").replace(/\s+/g, " ")
+                    visible: text !== ""
+                    // Chrome pone el sitio en la primera línea ("web.whatsapp.com"): se quita
+                    text: String(modelData.body || "").replace(/^\s*[a-z0-9.-]+\.(com|net|org|app|gg)\s*/i, "").replace(/\s+/g, " ")
                     color: K.Estilo.textoTenue; font.pixelSize: 10
                   }
                 }
