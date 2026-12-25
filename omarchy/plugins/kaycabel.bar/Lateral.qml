@@ -35,6 +35,16 @@ Item {
   readonly property color colorVidrio: Qt.rgba(Commons.Color.popups.background.r, Commons.Color.popups.background.g,
     Commons.Color.popups.background.b, bar.tonoVidrio !== undefined ? bar.tonoVidrio : 0.48)
 
+  // Bandeja de notificaciones (Bandeja.qml), abierta desde la campanita de la burbuja
+  property bool bandejaAbierta: false
+  property string bandejaPantalla: ""
+  property bool encimaBarra: false
+  Connections {
+    target: lateral.bar
+    function onActivePopoutChanged() { if (lateral.bar.activePopout) lateral.bandejaAbierta = false }
+  }
+  Bandeja { lateral: lateral; bar: lateral.bar }
+
   // Panel abierto de un widget de esta barra (para no cerrarla y para que la barra de arriba no se encienda)
   readonly property bool panelPropio: !!bar.activePopout && bar.esLateral(bar.activePopout)
 
@@ -201,6 +211,7 @@ Item {
 
       // Abierta: mouse encima, o un panel suyo abierto, o un menú de la bandeja abierto
       property bool encima: false
+      onEncimaChanged: lateral.encimaBarra = encima
       readonly property bool menuAbierto: {
         for (var i = 0; i < repetidor.count; i++) {
           var c = repetidor.itemAt(i)
@@ -209,7 +220,7 @@ Item {
         }
         return false
       }
-      readonly property bool mostrar: encima || lateral.panelPropio || menuAbierto
+      readonly property bool mostrar: encima || lateral.panelPropio || menuAbierto || lateral.bandejaAbierta
       property bool abierta: false
       onMostrarChanged: {
         if (mostrar) { cerrar.stop(); abierta = true }
@@ -230,6 +241,16 @@ Item {
       mask: Region { item: ventana.abierta ? contenido : tira }
 
       Item { id: tira; x: 0; y: 0; width: 2; height: parent.height }
+
+      // Cerrada: puntito en la orilla, a la altura de la campanita, si hay notificaciones sin ver
+      Rectangle {
+        x: 1; y: 8 + 28 * 2 + 12
+        width: 4; height: 4; radius: 2
+        color: K.Estilo.activo
+        opacity: !ventana.abierta && lateral.bar.avisos.sinLeer > 0 ? 0.8 : 0
+        visible: opacity > 0.01
+        Behavior on opacity { NumberAnimation { duration: K.Estilo.dur(K.Estilo.normal); easing.type: K.Estilo.curva } }
+      }
 
       // Cerrada: el mouse debe quedarse un momento en la orilla para abrirla
       // (así no estorba al usar la orilla de las ventanas).
@@ -265,32 +286,78 @@ Item {
           }
         }
 
-        // Botón de personalización (2026-12-23): abre el menú de fondos, estilo y
-        // widgets del plugin kaycabel.widgets (como el de end4-pC).
-        Item {
-          id: botonMenu
-          anchors { top: parent.top; topMargin: 8; horizontalCenter: parent.horizontalCenter }
+        // Burbujita de accesos (2026-12-25), como la cápsula de Caelestia:
+        // personalización, terminal y notificaciones (la campanita con su número).
+        component BotonBurbuja: Item {
+          id: bb
+          property string glifo: ""
+          property bool marcado: false
+          property int numero: 0
+          signal pulsado()
           width: 28; height: 28
           Rectangle {
-            anchors.fill: parent
-            radius: 14
-            color: menuArea.containsMouse ? Qt.rgba(1, 1, 1, 0.22) : K.Estilo.rellenoHover
+            anchors.fill: parent; anchors.margins: 1
+            radius: 13
+            color: bb.marcado ? Qt.rgba(1, 1, 1, 0.28) : (bbArea.containsMouse ? K.Estilo.rellenoFuerte : "transparent")
             Behavior on color { ColorAnimation { duration: K.Estilo.dur(K.Estilo.rapida) } }
           }
           Text {
             anchors.centerIn: parent
             textFormat: Text.PlainText
-            text: "\u{F0279}"
+            text: bb.glifo
             color: lateral.bar.foreground
             font.family: lateral.bar.fontFamily
             font.pixelSize: 15
           }
+          Rectangle {
+            visible: bb.numero > 0
+            anchors { right: parent.right; top: parent.top; rightMargin: -1; topMargin: 0 }
+            height: 12; width: Math.max(12, cuentaBb.implicitWidth + 6); radius: 6
+            color: K.Estilo.activo
+            Text {
+              id: cuentaBb
+              anchors.centerIn: parent
+              textFormat: Text.PlainText
+              text: bb.numero > 9 ? "9+" : String(bb.numero)
+              color: K.Estilo.sobreActivo
+              font.family: lateral.bar.fontFamily
+              font.pixelSize: 8
+              font.bold: true
+            }
+          }
           MouseArea {
-            id: menuArea
+            id: bbArea
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: Quickshell.execDetached(["omarchy-shell", "-q", "kaycabel.widgets", "toggle"])
+            onClicked: bb.pulsado()
+          }
+        }
+        Rectangle {
+          id: botonMenu
+          anchors { top: parent.top; topMargin: 8; horizontalCenter: parent.horizontalCenter }
+          width: 28; height: columnaBurbuja.implicitHeight
+          radius: 14
+          color: K.Estilo.rellenoHover
+          Column {
+            id: columnaBurbuja
+            BotonBurbuja {
+              glifo: "\u{F0279}"
+              onPulsado: Quickshell.execDetached(["omarchy-shell", "-q", "kaycabel.widgets", "toggle"])
+            }
+            BotonBurbuja {
+              glifo: "\u{F018D}"
+              onPulsado: Quickshell.execDetached(["xdg-terminal-exec"])
+            }
+            BotonBurbuja {
+              glifo: lateral.bar.avisos.silencio ? "\u{F009B}" : "\u{F009A}"
+              numero: lateral.bar.avisos.sinLeer
+              marcado: lateral.bandejaAbierta
+              onPulsado: {
+                lateral.bandejaPantalla = ventana.modelData.name
+                lateral.bandejaAbierta = !lateral.bandejaAbierta
+              }
+            }
           }
         }
 

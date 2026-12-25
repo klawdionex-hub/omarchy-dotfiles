@@ -2748,7 +2748,6 @@ Item {
       readonly property bool mostrar: sections.active && !root.vertical && (root.tableroAbierto || iconosHover.hovered)
       visible: sections.active && !root.vertical
       // Invisibles; con el mouse encima (o tablero abierto) salen en gris, como los números de escritorio vacíos (50 %).
-      // La campana (primera) se queda a la vista mientras haya notificaciones sin ver.
       x: endList.x + endList.width + 6
       anchors.verticalCenter: parent.verticalCenter
       spacing: 4
@@ -2762,9 +2761,8 @@ Item {
       onWidthChanged: publicarCentro()
       onMostrarChanged: if (mostrar) publicarCentro()
       Repeater {
-        // pestana: la del tablero que abre (la campana abre Avisos, la 4)
+        // pestana: la del tablero que abre
         model: [
-          { glifo: "\u{F009A}", pestana: 4 },
           { glifo: "\u{F0A1D}", pestana: 0 },
           { glifo: "\u{F0387}", pestana: 1 },
           { glifo: "\u{F04C5}", pestana: 2 },
@@ -2774,10 +2772,8 @@ Item {
           id: icono
           required property var modelData
           readonly property int index: modelData.pestana
-          readonly property bool campana: index === 4
-          readonly property int sinLeer: campana ? root.avisos.sinLeer : 0
           readonly property bool activo: root.tableroAbierto && root.tableroPestana === index
-          opacity: iconosTablero.mostrar ? (campana && sinLeer > 0 ? 0.8 : 0.5) : (sinLeer > 0 ? 0.6 : 0)
+          opacity: iconosTablero.mostrar ? 0.5 : 0
           Behavior on opacity { NumberAnimation { duration: Style.duration(iconosTablero.mostrar ? 180 : 160); easing.type: K.Estilo.curva } }
           width: 26; height: Math.max(18, root.barSize - 6)
           Rectangle {
@@ -2788,27 +2784,10 @@ Item {
           Text {
             anchors.centerIn: parent
             textFormat: Text.PlainText
-            text: icono.campana && root.avisos.silencio ? "\u{F009B}" : icono.modelData.glifo
+            text: icono.modelData.glifo
             color: Commons.Color.bar.text
             font.family: Style.font.family
             font.pixelSize: 14
-          }
-          // Puntito con el número de notificaciones sin ver
-          Rectangle {
-            visible: icono.sinLeer > 0
-            anchors { right: parent.right; top: parent.top; rightMargin: 1; topMargin: 1 }
-            height: 12; width: Math.max(12, cuenta.implicitWidth + 6); radius: 6
-            color: K.Estilo.activo
-            Text {
-              id: cuenta
-              anchors.centerIn: parent
-              textFormat: Text.PlainText
-              text: icono.sinLeer > 9 ? "9+" : String(icono.sinLeer)
-              color: K.Estilo.sobreActivo
-              font.family: Style.font.family
-              font.pixelSize: 8
-              font.bold: true
-            }
           }
           MouseArea {
             id: iconoArea
@@ -3722,7 +3701,7 @@ Item {
   Puente { bar: root }
   // Tablero estilo Caelestia que baja del centro de la barra.
   Tablero { bar: root }
-  // Bandeja de notificaciones: datos (lee el historial de Omarchy) para la campana y la pestaña Avisos
+  // Bandeja de notificaciones: datos (lee el historial de Omarchy) para la burbuja de la barra lateral
   property alias avisos: avisosDatos
   Avisos {
     id: avisosDatos
