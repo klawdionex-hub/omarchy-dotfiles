@@ -49,16 +49,19 @@ Arrastrable {
     Repeater {
       model: [String(mus.p && mus.p.trackArtUrl ? mus.p.trackArtUrl : imagenes.ruta("widget-musica", "file://" + Quickshell.env("HOME") + "/.config/omarchy/plugins/kaycabel.bar/tablero-musica.jpg"))]
       AnimatedImage {
+        // Solo se anima mientras se ve (oculto no gasta procesador)
+        property bool debe: mus.seVe
+        onDebeChanged: playing = debe && frameCount > 1
         required property string modelData
         anchors.fill: parent
         source: modelData
         sourceSize: Qt.size(172, 172)
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
-        playing: true
+        playing: debe
         // Si antes hubo una foto fija, Qt apaga la animación y no la vuelve a prender
-        onFrameCountChanged: if (frameCount > 1) playing = true
-        onPlayingChanged: if (!playing && frameCount > 1) playing = true
+        onFrameCountChanged: if (frameCount > 1 && debe) playing = true
+        onPlayingChanged: if (!playing && frameCount > 1 && debe) playing = true
         opacity: status === Image.Ready ? (mus.p ? 1 : 0.5) : 0
         onStatusChanged: portada.lista = status === Image.Ready
         // La máscara va como efecto de la propia imagen: así el GIF sigue moviéndose

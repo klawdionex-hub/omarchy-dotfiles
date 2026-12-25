@@ -64,8 +64,13 @@ Item {
     Quickshell.execDetached(["sh", "-c", "printf '%s\\r\\n' \"$@\" | wl-copy --type text/uri-list", "sh"].concat(items.map(urlDe)))
   }
 
+  Timer { id: salidaEstante; interval: K.Estilo.suave }
+  Connections {
+    target: estante.w
+    function onEstanteAbiertoChanged() { if (!estante.w.estanteAbierto) salidaEstante.restart() }
+  }
   Loader {
-    active: estante.w.estanteAbierto
+    active: estante.w.estanteAbierto || salidaEstante.running
     sourceComponent: PanelWindow {
       id: ventana
       screen: Quickshell.screens[0]
@@ -87,7 +92,10 @@ Item {
         opacity: 0
         scale: 0.96
         transformOrigin: Item.TopLeft
-        Component.onCompleted: { opacity = 1; scale = 1 }
+        Component.onCompleted: {
+          opacity = Qt.binding(function() { return estante.w.estanteAbierto ? 1 : 0 })
+          scale = Qt.binding(function() { return estante.w.estanteAbierto ? 1 : 0.96 })
+        }
         Behavior on opacity { NumberAnimation { duration: Style.duration(180); easing.type: K.Estilo.curva } }
         Behavior on scale { NumberAnimation { duration: Style.duration(200); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
         // Resaltado cuando traes archivos encima

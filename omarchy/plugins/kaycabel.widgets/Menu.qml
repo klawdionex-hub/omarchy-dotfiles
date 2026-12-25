@@ -136,8 +136,14 @@ Item {
     w.menuAbierto = false
   }
 
+  // Al cerrar, la ventana vive un momento más para desvanecerse (no desaparece de golpe)
+  Timer { id: salidaMenu; interval: K.Estilo.suave }
+  Connections {
+    target: menu.w
+    function onMenuAbiertoChanged() { if (!menu.w.menuAbierto) salidaMenu.restart() }
+  }
   Loader {
-    active: menu.w.menuAbierto
+    active: menu.w.menuAbierto || salidaMenu.running
     sourceComponent: PanelWindow {
       id: ventana
       screen: Quickshell.screens[0]
@@ -146,7 +152,10 @@ Item {
       exclusionMode: ExclusionMode.Ignore
       WlrLayershell.namespace: "kaycabel-menu"
       WlrLayershell.layer: WlrLayer.Overlay
-      WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+      WlrLayershell.keyboardFocus: menu.w.menuAbierto ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+      // Mientras se desvanece no atrapa clics
+      mask: menu.w.menuAbierto ? null : sinClics
+      Region { id: sinClics }
 
       property string submenu: ""    // "", "estilo" o "widgets"
       property bool buscador: false  // buscador de fondos (Buscador.qml)
@@ -188,7 +197,10 @@ Item {
         transformOrigin: Item.TopLeft
         opacity: 0
         scale: 0.96
-        Component.onCompleted: { opacity = 1; scale = 1 }
+        Component.onCompleted: {
+          opacity = Qt.binding(function() { return menu.w.menuAbierto ? 1 : 0 })
+          scale = Qt.binding(function() { return menu.w.menuAbierto ? 1 : 0.96 })
+        }
         Behavior on opacity { NumberAnimation { duration: Style.duration(180); easing.type: K.Estilo.curva } }
         Behavior on scale { NumberAnimation { duration: Style.duration(200); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
 
@@ -371,15 +383,16 @@ Item {
       // ================= Submenú =================
       Rectangle {
         id: sub
-        visible: ventana.submenu !== "" && !ventana.buscador
+        readonly property bool mostrar: ventana.submenu !== "" && !ventana.buscador && menu.w.menuAbierto
+        visible: opacity > 0.01
         x: columna.x + columna.width + 8
         y: Math.max(34, Math.min(ventana.submenuY, ventana.height - height - 12))
         width: 322
         height: (ventana.submenu === "estilo" ? subEstilo.implicitHeight : (ventana.submenu === "animado" ? subAnimado.implicitHeight : subWidgets.implicitHeight)) + 16
         radius: 20
         color: menu.vidrio
-        opacity: visible ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Style.duration(150); easing.type: K.Estilo.curva } }
+        opacity: mostrar ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: K.Estilo.dur(K.Estilo.normal); easing.type: K.Estilo.curva } }
         Behavior on y { NumberAnimation { duration: K.Estilo.dur(K.Estilo.normal); easing.type: K.Estilo.curva } }
         MouseArea { anchors.fill: parent }
 
@@ -637,7 +650,7 @@ Item {
       // ================= Buscador de fondos =================
       Buscador {
         principal: menu
-        abierto: ventana.buscador
+        abierto: ventana.buscador && menu.w.menuAbierto
         x: columna.x + columna.width + 8
         y: 34
         width: Math.min(760, ventana.width - x - 24)

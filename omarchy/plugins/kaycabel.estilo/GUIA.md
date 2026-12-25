@@ -57,6 +57,18 @@ Siempre con `as K` (así no choca con piezas propias del plugin que se llamen ig
 - Detalles al dejar el mouse sobre algo: `esperaTarjeta` (1.2 s).
 - Nada aparece solo en pantalla ni hace ruido.
 
+**Fluidez y transiciones**
+- Todo lo que aparece con fundido también se va con fundido: nunca
+  `visible: abierto`; usar `opacity: abierto ? 1 : 0` y `visible: opacity > 0.01`.
+- Paneles dentro de Loader: mantener el Loader activo `Estilo.suave` ms tras
+  cerrar (Timer) para que se desvanezca; mientras se va, sin foco de teclado ni clics.
+- Entradas: fundido + escala 0.96 → 1 (OutCubic). Salidas: un poco más cortas.
+- GIF (AnimatedImage): `playing` solo mientras se ve (`property bool debe`);
+  un GIF oculto que sigue animándose gasta procesador todo el tiempo.
+- Animaciones infinitas solo con `running:` ligado a que se vea.
+- Meta: shell en reposo ≈ 0 % de CPU (medir con /proc/<pid>/stat, 10-15 s,
+  en un escritorio vacío; la terminal animada infla la cifra de Hyprland).
+
 **Batería y rendimiento**
 - Todo panel dentro de un `Loader`: cerrado no existe y no gasta.
 - Temporizadores solo mientras algo se ve (`running: visible && ...`).

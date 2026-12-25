@@ -195,15 +195,18 @@ Item {
               Repeater {
                 model: [imagenes.ruta("sesion", Qt.resolvedUrl("imagen.jpg")).toString()]
                 AnimatedImage {
+                  // Solo se anima mientras se ve (oculto no gasta procesador)
+                  property bool debe: (root.opened || root.s > 0.001)
+                  onDebeChanged: playing = debe && frameCount > 1
                   required property string modelData
                   anchors.fill: parent
                   source: modelData
                   fillMode: Image.PreserveAspectCrop
                   asynchronous: true
-                  playing: true
+                  playing: debe
                   // Si antes hubo una foto fija, Qt apaga la animación y no la vuelve a prender
-                  onFrameCountChanged: if (frameCount > 1) playing = true
-                  onPlayingChanged: if (!playing && frameCount > 1) playing = true
+                  onFrameCountChanged: if (frameCount > 1 && debe) playing = true
+                  onPlayingChanged: if (!playing && frameCount > 1 && debe) playing = true
                   // La máscara va como efecto de la propia imagen: así el GIF sigue moviéndose
                   layer.enabled: true
                   layer.effect: MultiEffect { maskEnabled: true; maskSource: mascara }

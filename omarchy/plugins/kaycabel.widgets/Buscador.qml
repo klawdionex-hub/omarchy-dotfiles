@@ -20,8 +20,11 @@ Rectangle {
   height: 560
   radius: 22
   color: menu.vidrio
-  visible: abierto
+  visible: opacity > 0.01
   opacity: abierto ? 1 : 0
+  scale: abierto ? 1 : 0.98
+  transformOrigin: Item.TopLeft
+  Behavior on scale { NumberAnimation { duration: K.Estilo.dur(K.Estilo.suave); easing.type: K.Estilo.curva } }
   Behavior on opacity { NumberAnimation { duration: K.Estilo.dur(K.Estilo.normal); easing.type: K.Estilo.curva } }
 
   // ---- Estado de la búsqueda ----
