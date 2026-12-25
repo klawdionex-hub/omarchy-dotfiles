@@ -148,6 +148,7 @@ Item {
       WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
       property string submenu: ""    // "", "estilo" o "widgets"
+      property bool buscador: false  // buscador de fondos (Buscador.qml)
       property real submenuY: 0
 
       Component.onCompleted: {
@@ -164,9 +165,11 @@ Item {
         onClicked: menu.w.menuAbierto = false
       }
       Item {
+        id: foco
         focus: true
         Keys.onEscapePressed: {
-          if (ventana.submenu !== "") ventana.submenu = ""
+          if (ventana.buscador) ventana.buscador = false
+          else if (ventana.submenu !== "") ventana.submenu = ""
           else menu.w.menuAbierto = false
         }
       }
@@ -367,7 +370,7 @@ Item {
       // ================= Submenú =================
       Rectangle {
         id: sub
-        visible: ventana.submenu !== ""
+        visible: ventana.submenu !== "" && !ventana.buscador
         x: columna.x + columna.width + 8
         y: Math.max(34, Math.min(ventana.submenuY, ventana.height - height - 12))
         width: 322
@@ -400,6 +403,10 @@ Item {
               menu.w.menuAbierto = false
               menu.ejecutar(["setsid", "-f", menu.home + "/.local/bin/agregar-fondos"])
             }
+          }
+          OpcionSub {
+            icono: "\u{F0349}"; nombre: "Buscar fondos en internet"
+            onPulsado: { ventana.submenu = ""; ventana.buscador = true }
           }
           OpcionSub {
             icono: "\u{F049F}"; nombre: "Fondo al azar"
@@ -624,6 +631,17 @@ Item {
             }
           }
         }
+      }
+
+      // ================= Buscador de fondos =================
+      Buscador {
+        principal: menu
+        abierto: ventana.buscador
+        x: columna.x + columna.width + 8
+        y: 34
+        width: Math.min(760, ventana.width - x - 24)
+        height: Math.min(560, ventana.height - y - 24)
+        onCerrar: { ventana.buscador = false; foco.forceActiveFocus() }
       }
     }
   }

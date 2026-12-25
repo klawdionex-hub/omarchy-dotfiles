@@ -244,6 +244,48 @@ Item {
             }
           }
         }
+
+        // Franja para agregar al escritorio: fotos -> fondos, GIF -> GIFs,
+        // videos -> fondo animado ligero (~/.local/bin/agregar-escritorio)
+        Item {
+          width: parent.width
+          height: 58
+          Rectangle {
+            anchors.fill: parent
+            radius: 16
+            color: Qt.rgba(1, 1, 1, zonaAgregar.containsDrag ? 0.14 : 0.05)
+            border.width: 1.5
+            border.color: Qt.rgba(1, 1, 1, zonaAgregar.containsDrag ? 0.55 : 0.14)
+            Behavior on color { ColorAnimation { duration: Style.duration(120) } }
+          }
+          Row {
+            anchors.centerIn: parent
+            spacing: 10
+            Texto { anchors.verticalCenter: parent.verticalCenter; text: "\u{F0120}"; font.pixelSize: 20; color: estante.w.textoTenue }
+            Column {
+              anchors.verticalCenter: parent.verticalCenter
+              spacing: 2
+              Texto { text: "Soltar aquí para agregar"; font.pixelSize: 12 }
+              Texto { text: "fotos → fondos · GIF → GIFs · videos → animado"; font.pixelSize: 10; color: estante.w.textoTenue }
+            }
+          }
+          DropArea {
+            id: zonaAgregar
+            anchors.fill: parent
+            keys: ["text/uri-list"]
+            onEntered: function(drag) { drag.accepted = drag.hasUrls }
+            onDropped: function(drop) {
+              if (!drop.hasUrls) { drop.accepted = false; return }
+              var rutas = []
+              for (var i = 0; i < drop.urls.length; i++) {
+                var u = String(drop.urls[i])
+                if (u.indexOf("file://") === 0) rutas.push(decodeURIComponent(u.slice(7)))
+              }
+              if (rutas.length) Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/agregar-escritorio"].concat(rutas))
+              drop.acceptProposedAction()
+            }
+          }
+        }
       }
     }
   }
