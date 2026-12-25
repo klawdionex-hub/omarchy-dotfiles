@@ -56,6 +56,40 @@ Item {
   }
   Bandeja { lateral: lateral; bar: lateral.bar }
 
+  // Vista previa de apps (VistaApp.qml): 1.5 s con el cursor sobre una app
+  property string vistaId: ""
+  property real vistaY: 0
+  property string vistaPantalla: ""
+  property bool encimaVista: false
+  property bool encimaIcono: false
+  property string candidatoId: ""
+  property real candidatoY: 0
+  readonly property var vistaDatos: {
+    if (vistaId === "") return null
+    for (var i = 0; i < appsAbiertas.length; i++) if (appsAbiertas[i].id === vistaId) return appsAbiertas[i]
+    return null
+  }
+  function pedirVista(id, y, pantalla) {
+    if (ocultos["vista"] || bandejaAbierta) return
+    encimaIcono = true
+    cerrarVistaTimer.stop()
+    vistaPantalla = pantalla
+    if (vistaId !== "") { vistaId = id; vistaY = y; return }     // ya abierta: cambia al momento
+    candidatoId = id; candidatoY = y
+    esperaVista.restart()
+  }
+  function soltarVista() {
+    encimaIcono = false
+    esperaVista.stop()
+    if (vistaId !== "") cerrarVistaTimer.restart()
+  }
+  function cerrarVista() { esperaVista.stop(); vistaId = "" }
+  Timer { id: esperaVista; interval: 1500; onTriggered: { lateral.vistaY = lateral.candidatoY; lateral.vistaId = lateral.candidatoId } }
+  Timer { id: cerrarVistaTimer; interval: 350; onTriggered: if (!lateral.encimaVista && !lateral.encimaIcono) lateral.vistaId = "" }
+  onEncimaVistaChanged: if (!encimaVista && !encimaIcono && vistaId !== "") cerrarVistaTimer.restart()
+  onBandejaAbiertaChanged: if (bandejaAbierta) cerrarVista()
+  VistaApp { lateral: lateral; bar: lateral.bar }
+
   // Panel abierto de un widget de esta barra (para no cerrarla y para que la barra de arriba no se encienda)
   readonly property bool panelPropio: !!bar.activePopout && bar.esLateral(bar.activePopout)
 
@@ -202,10 +236,11 @@ Item {
       var id = String(t.appId)
       if (!porId[id]) {
         var e = DesktopEntries.heuristicLookup(id)
-        porId[id] = { id: id, icono: e && e.icon ? e.icon : id, nombre: e && e.name ? e.name : id, ventanas: [], direcciones: [] }
+        porId[id] = { id: id, icono: e && e.icon ? e.icon : id, nombre: e && e.name ? e.name : id, ventanas: [], direcciones: [], escritorios: [] }
         grupos.push(porId[id])
       }
       porId[id].ventanas.push(t)
+      porId[id].escritorios.push(lista[i].workspace ? lista[i].workspace.id : -1)
       var dir = String(lista[i].address || "")
       porId[id].direcciones.push(dir.indexOf("0x") === 0 ? dir : "0x" + dir)
     }
@@ -231,7 +266,7 @@ Item {
         }
         return false
       }
-      readonly property bool mostrar: encima || lateral.panelPropio || menuAbierto || lateral.bandejaAbierta
+      readonly property bool mostrar: encima || lateral.panelPropio || menuAbierto || lateral.bandejaAbierta || lateral.vistaId !== ""
       property bool abierta: false
       onMostrarChanged: {
         if (mostrar) { cerrar.stop(); abierta = true }
@@ -505,7 +540,13 @@ Item {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
+                // 1.5 s encima sin clic: vista previa en burbuja
+                onContainsMouseChanged: {
+                  if (containsMouse) lateral.pedirVista(app.modelData.id, app.mapToItem(null, 0, app.height / 2).y, ventana.modelData.name)
+                  else lateral.soltarVista()
+                }
                 onClicked: {
+                  lateral.cerrarVista()
                   var v = app.modelData.ventanas
                   var k = 0
                   for (var i = 0; i < v.length; i++) if (v[i].activated) { k = (i + 1) % v.length; break }

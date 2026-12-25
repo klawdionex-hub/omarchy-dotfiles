@@ -684,7 +684,8 @@ Item {
           Repeater {
             model: [
               { clave: "apps", nombre: "Apps abiertas", icono: "\u{F0BC8}" },
-              { clave: "cancion", nombre: "Canción que suena", icono: "\u{F075A}" }
+              { clave: "cancion", nombre: "Canción que suena", icono: "\u{F075A}" },
+              { clave: "vista", nombre: "Vista previa al dejar el cursor", icono: "\u{F0E1E}" }
             ]
             K.Interruptor {
               required property var modelData
