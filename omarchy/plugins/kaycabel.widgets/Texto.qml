@@ -1,11 +1,5 @@
 import QtQuick
-import qs.Commons
-import qs.Commons as Commons
+import "../kaycabel.estilo" as K
 
-// Texto simple, siempre como texto plano (nunca interpreta etiquetas)
-Text {
-  textFormat: Text.PlainText
-  color: Commons.Color.foreground
-  font.family: Style.font.family
-  font.pixelSize: 12
-}
+// Texto del plugin = el Texto del Estilo Kay (texto plano, fuente y color del tema)
+K.Texto {}

@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Services.Mpris
 import qs.Commons
 import qs.Commons as Commons
+import "../kaycabel.estilo" as K
 
 // Música (MPRIS: Spotify, navegador, cliamp...). Todo llega por eventos; la
 // barrita de progreso solo avanza mientras suena y el widget está a la vista.
@@ -66,7 +67,7 @@ Arrastrable {
       }
     }
     Rectangle { id: msk; anchors.fill: parent; radius: 14; visible: false; layer.enabled: true }
-    Rectangle { anchors.fill: parent; radius: 14; color: Qt.rgba(1, 1, 1, 0.06); visible: !portada.lista }
+    Rectangle { anchors.fill: parent; radius: 14; color: K.Estilo.rellenoSuave; visible: !portada.lista }
     Lapiz {
       x: parent.width - width - 4; y: 4
       visible: !(mus.p && mus.p.trackArtUrl) && opacity > 0.01

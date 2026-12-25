@@ -5,6 +5,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.Commons
 import qs.Commons as Commons
+import "../kaycabel.estilo" as K
 
 // Widgets sobre el fondo de pantalla.
 // Fase 1: reloj y calendario. Fase 2: clima, música, recursos, notas y pendientes.
@@ -28,8 +29,8 @@ Item {
   property var shell: null
 
   // ---- Estilo (igual que el tablero) ----
-  readonly property color textoTenue: Qt.rgba(Commons.Color.foreground.r, Commons.Color.foreground.g, Commons.Color.foreground.b, 0.6)
-  readonly property color acento: Qt.rgba(0.88, 0.88, 0.88, 1)
+  readonly property color textoTenue: K.Estilo.textoTenue
+  readonly property color acento: K.Estilo.activo
   readonly property var idioma: Qt.locale(Commons.I18n.formatLocale)
   function mayuscula(t) { return t.length ? t.charAt(0).toUpperCase() + t.slice(1) : t }
 

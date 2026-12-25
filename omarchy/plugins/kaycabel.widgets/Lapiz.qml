@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import "../kaycabel.estilo" as K
 
 // Lapicito para cambiar una imagen: invisible hasta pasar el mouse por la imagen.
 Item {
@@ -10,7 +11,7 @@ Item {
   z: 10
   opacity: l.mostrar || area.containsMouse ? 1 : 0
   visible: opacity > 0.01
-  Behavior on opacity { NumberAnimation { duration: Style.duration(160); easing.type: Easing.OutCubic } }
+  Behavior on opacity { NumberAnimation { duration: K.Estilo.dur(K.Estilo.normal); easing.type: K.Estilo.curva } }
 
   Rectangle {
     anchors.fill: parent
@@ -21,7 +22,7 @@ Item {
     anchors.centerIn: parent
     textFormat: Text.PlainText
     text: "\u{F03EB}"
-    color: Qt.rgba(0.88, 0.88, 0.88, 1)
+    color: K.Estilo.activo
     font.family: Style.font.family
     font.pixelSize: 14
   }

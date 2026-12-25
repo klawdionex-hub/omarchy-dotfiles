@@ -1,6 +1,7 @@
 import QtQuick
 import qs.Commons
 import qs.Commons as Commons
+import "../kaycabel.estilo" as K
 
 // Notas rápidas. Clic para escribir; se guardan solas (1 s después de dejar de
 // escribir) en ~/.local/state/kaycabel-widgets/notas.txt
@@ -52,7 +53,7 @@ Arrastrable {
       Texto {
         visible: editor.text.length === 0 && !editor.activeFocus
         text: "Escribe aquí…"
-        color: Qt.rgba(1, 1, 1, 0.35)
+        color: K.Estilo.barraLlena
       }
     }
   }

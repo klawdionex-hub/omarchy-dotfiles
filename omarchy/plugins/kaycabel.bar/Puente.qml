@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs.Commons
 import qs.Commons as Commons
+import "../kaycabel.estilo" as K
 
 // Puente entre la barra y el panel abierto (wifi, Bluetooth, audio...): rellena
 // el hueco con el color del marco y redondea la unión con esquinas cóncavas,
@@ -57,8 +58,8 @@ Item {
         onTChanged: if (t) { tx = t.x; ty = t.y; tw = t.width; th = t.height }
         Behavior on th { enabled: dibujo.s > 0.5; NumberAnimation { duration: Style.duration(200); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
 
-        Behavior on tx { enabled: dibujo.s > 0.5; NumberAnimation { duration: Style.duration(220); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
-        Behavior on tw { enabled: dibujo.s > 0.5; NumberAnimation { duration: Style.duration(220); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
+        Behavior on tx { enabled: dibujo.s > 0.5; NumberAnimation { duration: K.Estilo.dur(K.Estilo.suave); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
+        Behavior on tw { enabled: dibujo.s > 0.5; NumberAnimation { duration: K.Estilo.dur(K.Estilo.suave); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
 
         // Progreso de aparición: crece desde el marco al abrir, se recoge al cerrar.
         property real s: ventana.activa ? 1 : 0

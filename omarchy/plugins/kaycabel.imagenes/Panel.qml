@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs.Commons
 import qs.Commons as Commons
+import "../kaycabel.estilo" as K
 
 // Ventanita para elegir la imagen de un lugar (monita del apagado, avatar,
 // música...). Muestra ~/Pictures/GIFs en cuadrícula, animados. Clic = se pone.
@@ -23,7 +24,7 @@ Item {
   readonly property string home: Quickshell.env("HOME")
   readonly property string carpeta: home + "/Pictures/GIFs"
   readonly property real tono: 0.48
-  readonly property color claro: Qt.rgba(0.88, 0.88, 0.88, 1)
+  readonly property color claro: K.Estilo.activo
   readonly property color texto: Commons.Color.popups.text
   readonly property int celda: 112
 
@@ -178,7 +179,7 @@ Item {
             anchors.fill: parent
             anchors.margins: 6
             scale: areaM.containsMouse ? 1.05 : 1
-            Behavior on scale { NumberAnimation { duration: Style.duration(150); easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: Style.duration(150); easing.type: K.Estilo.curva } }
 
             Rectangle { anchors.fill: parent; radius: 16; color: Qt.rgba(1, 1, 1, areaM.containsMouse ? 0.16 : 0.07) }
             AnimatedImage {

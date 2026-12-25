@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import "../kaycabel.estilo" as K
 
 // Base de todos los widgets: se arrastra con el mouse, recuerda su posición y
 // sabe si está a la vista (seVe = false cuando una ventana lo tapa entero),
@@ -27,7 +28,7 @@ Item {
   y: limiteY(pos.y)
 
   scale: raton.pressed && raton.drag.active ? 1.03 : 1
-  Behavior on scale { NumberAnimation { duration: Style.duration(160); easing.type: Easing.OutCubic } }
+  Behavior on scale { NumberAnimation { duration: K.Estilo.dur(K.Estilo.normal); easing.type: K.Estilo.curva } }
 
   MouseArea {
     id: raton

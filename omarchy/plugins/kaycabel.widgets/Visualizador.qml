@@ -4,6 +4,7 @@ import Quickshell.Io
 import Quickshell.Services.Mpris
 import qs.Commons
 import qs.Commons as Commons
+import "../kaycabel.estilo" as K
 
 // Visualizador de audio: barras espejo que crecen desde el centro (como el de
 // Caelestia), en blanco y gris. Lo que suena en PipeWire (Spotify, un video del
@@ -77,7 +78,7 @@ Arrastrable {
           // Solo se anima la bajada al detener (no corre mientras cava manda datos)
           Behavior on height {
             enabled: !vis.activo
-            NumberAnimation { duration: Style.duration(260); easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Style.duration(260); easing.type: K.Estilo.curva }
           }
         }
       }

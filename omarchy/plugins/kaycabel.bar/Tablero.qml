@@ -8,6 +8,7 @@ import Quickshell.Hyprland
 import Quickshell.Services.Mpris
 import qs.Commons
 import qs.Commons as Commons
+import "../kaycabel.estilo" as K
 
 // Tablero estilo Caelestia. En el centro de la barra de arriba hay cuatro zonas
 // invisibles (Tablero, Música, Rendimiento, Escritorios). Al dejar el mouse en
@@ -24,9 +25,9 @@ Item {
   readonly property int altoPanel: 300
   readonly property int radio: 20
   readonly property real tono: bar.tonoVidrio !== undefined ? bar.tonoVidrio : 0.48
-  readonly property color rojo: Qt.rgba(0.88, 0.88, 0.88, 1)   // acento (antes rojo, ahora gris claro)
+  readonly property color rojo: K.Estilo.activo   // acento (antes rojo, ahora gris claro)
   readonly property color rojoSuave: Qt.rgba(1, 1, 1, 0.28)
-  readonly property color tarjeta: Qt.rgba(1, 1, 1, 0.06)
+  readonly property color tarjeta: K.Estilo.rellenoSuave
   readonly property color texto: Commons.Color.foreground
   readonly property color textoTenue: Qt.rgba(texto.r, texto.g, texto.b, 0.6)
   readonly property string fuente: Style.font.family
@@ -290,7 +291,7 @@ Item {
                   Rectangle {
                     anchors.fill: parent; anchors.margins: 2
                     radius: 12
-                    color: pesArea.containsMouse && !pes.activa ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
+                    color: pesArea.containsMouse && !pes.activa ? K.Estilo.rellenoSuave : "transparent"
                   }
                   Row {
                     anchors.centerIn: parent
@@ -310,13 +311,13 @@ Item {
               }
             }
             // Línea bajo las pestañas, con el indicador rojo que se desliza
-            Rectangle { x: 16; y: 50; width: parent.width - 32; height: 1; color: Qt.rgba(1, 1, 1, 0.10) }
+            Rectangle { x: 16; y: 50; width: parent.width - 32; height: 1; color: K.Estilo.rellenoHover }
             Rectangle {
               y: 48; height: 3; radius: 2
               width: 46
               color: tablero.rojo
               x: 16 + (filaPestanas.width / tablero.pestanas.length) * (tablero.pestana + 0.5) - width / 2
-              Behavior on x { NumberAnimation { duration: Style.duration(220); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
+              Behavior on x { NumberAnimation { duration: K.Estilo.dur(K.Estilo.suave); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
             }
 
             // Páginas
@@ -343,7 +344,7 @@ Item {
     property bool activa: false
     visible: opacity > 0.01
     opacity: activa ? 1 : 0
-    Behavior on opacity { NumberAnimation { duration: Style.duration(160); easing.type: Easing.OutCubic } }
+    Behavior on opacity { NumberAnimation { duration: K.Estilo.dur(K.Estilo.normal); easing.type: K.Estilo.curva } }
   }
 
   component Tarjeta: Rectangle {
@@ -425,13 +426,13 @@ Item {
       id: pista
       anchors { top: parent.top; bottom: etiquetaIcono.top; bottomMargin: 6; horizontalCenter: parent.horizontalCenter }
       width: 10; radius: 5
-      color: Qt.rgba(1, 1, 1, 0.10)
+      color: K.Estilo.rellenoHover
       Rectangle {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
         height: Math.max(parent.width, parent.height * Math.min(1, parent.parent.valor))
         radius: 5
         color: tablero.rojoSuave
-        Behavior on height { NumberAnimation { duration: Style.duration(400); easing.type: Easing.OutCubic } }
+        Behavior on height { NumberAnimation { duration: Style.duration(400); easing.type: K.Estilo.curva } }
       }
     }
     Text { id: etiquetaIcono; anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
@@ -451,7 +452,7 @@ Item {
       anchors.horizontalCenter: parent.horizontalCenter
       preferredRendererType: Shape.CurveRenderer
       ShapePath {
-        fillColor: "transparent"; strokeColor: Qt.rgba(1, 1, 1, 0.10); strokeWidth: 10; capStyle: ShapePath.RoundCap
+        fillColor: "transparent"; strokeColor: K.Estilo.rellenoHover; strokeWidth: 10; capStyle: ShapePath.RoundCap
         PathAngleArc { centerX: 65; centerY: 65; radiusX: 55; radiusY: 55; startAngle: 135; sweepAngle: 270 }
       }
       ShapePath {
@@ -708,7 +709,7 @@ Item {
           readonly property var ventanas: pe.ventanasDe(modelData)
           width: Math.min(140, (pe.width - 10 * (pe.numeros.length - 1)) / pe.numeros.length)
           height: pe.height - 10
-          color: activo ? Qt.rgba(1, 1, 1, 0.16) : (wsArea.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : tablero.tarjeta)
+          color: activo ? Qt.rgba(1, 1, 1, 0.16) : (wsArea.containsMouse ? K.Estilo.rellenoHover : tablero.tarjeta)
           border.width: activo ? 1 : 0
           border.color: tablero.rojo
           Texto { x: 12; y: 8; text: ws.modelData; font.pixelSize: 22; font.bold: true }

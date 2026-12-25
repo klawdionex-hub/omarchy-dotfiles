@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import qs.Commons
 import qs.Commons as Commons
+import "../kaycabel.estilo" as K
 
 // DropShelf: bandeja flotante para juntar archivos y soltarlos en otra app.
 // Arrastra archivos (desde Folio, el navegador, etc.) sobre la bandeja; luego
@@ -16,7 +17,7 @@ Item {
   id: estante
   required property var w
 
-  readonly property color vidrio: Qt.rgba(Commons.Color.popups.background.r, Commons.Color.popups.background.g, Commons.Color.popups.background.b, 0.48)
+  readonly property color vidrio: K.Estilo.vidrio
   readonly property int maximo: 30
 
   // Rutas guardadas (sobreviven a un reinicio del shell)
@@ -87,14 +88,14 @@ Item {
         scale: 0.96
         transformOrigin: Item.TopLeft
         Component.onCompleted: { opacity = 1; scale = 1 }
-        Behavior on opacity { NumberAnimation { duration: Style.duration(180); easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Style.duration(180); easing.type: K.Estilo.curva } }
         Behavior on scale { NumberAnimation { duration: Style.duration(200); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
         // Resaltado cuando traes archivos encima
         Rectangle {
           anchors.fill: parent
           radius: parent.radius
           color: Qt.rgba(1, 1, 1, zonaSoltar.containsDrag ? 0.10 : 0)
-          Behavior on color { ColorAnimation { duration: Style.duration(120) } }
+          Behavior on color { ColorAnimation { duration: K.Estilo.dur(K.Estilo.rapida) } }
         }
       }
 
@@ -136,9 +137,9 @@ Item {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             spacing: 2
-            BotonChico { icono: "\u{F018F}"; ayuda: "Copiar todo"; visible: estante.items.length > 0; onPulsado: estante.copiarTodo() }
-            BotonChico { icono: "\u{F0A7A}"; ayuda: "Vaciar"; visible: estante.items.length > 0; onPulsado: estante.guardar([]) }
-            BotonChico { icono: "\u{F0156}"; ayuda: "Cerrar"; onPulsado: estante.w.estanteAbierto = false }
+            K.Boton { tam: 26; tamIcono: 14; glifo: "\u{F018F}"; ayuda: "Copiar todo"; visible: estante.items.length > 0; onPulsado: estante.copiarTodo() }
+            K.Boton { tam: 26; tamIcono: 14; glifo: "\u{F0A7A}"; ayuda: "Vaciar"; visible: estante.items.length > 0; onPulsado: estante.guardar([]) }
+            K.Boton { tam: 26; tamIcono: 14; glifo: "\u{F0156}"; ayuda: "Cerrar"; onPulsado: estante.w.estanteAbierto = false }
           }
         }
 
@@ -256,7 +257,7 @@ Item {
             color: Qt.rgba(1, 1, 1, zonaAgregar.containsDrag ? 0.14 : 0.05)
             border.width: 1.5
             border.color: Qt.rgba(1, 1, 1, zonaAgregar.containsDrag ? 0.55 : 0.14)
-            Behavior on color { ColorAnimation { duration: Style.duration(120) } }
+            Behavior on color { ColorAnimation { duration: K.Estilo.dur(K.Estilo.rapida) } }
           }
           Row {
             anchors.centerIn: parent
@@ -288,16 +289,5 @@ Item {
         }
       }
     }
-  }
-
-  component BotonChico: Item {
-    id: b
-    property string icono: ""
-    property string ayuda: ""
-    signal pulsado()
-    width: 26; height: 26
-    Rectangle { anchors.fill: parent; radius: 13; color: bArea.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : "transparent" }
-    Texto { anchors.centerIn: parent; text: b.icono; font.pixelSize: 14 }
-    MouseArea { id: bArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: b.pulsado() }
   }
 }

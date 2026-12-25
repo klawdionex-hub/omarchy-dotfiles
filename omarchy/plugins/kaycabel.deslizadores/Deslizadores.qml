@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import Quickshell.Services.Pipewire
 import qs.Commons
 import qs.Commons as Commons
+import "../kaycabel.estilo" as K
 
 // Volumen y brillo estilo Caelestia: al llevar el mouse a la orilla derecha
 // (a media altura) sale un panel de vidrio con dos barras verticales. Se queda
@@ -24,8 +25,8 @@ Item {
   readonly property int radio: 20
   readonly property real tono: 0.48
   readonly property real zonaAlto: 0.36        // parte de la orilla (centrada) que lo abre
-  readonly property color colorRelleno: Qt.rgba(1, 1, 1, 0.35)  // gris claro
-  readonly property color colorPista: Qt.rgba(1, 1, 1, 0.10)
+  readonly property color colorRelleno: K.Estilo.barraLlena  // gris claro
+  readonly property color colorPista: K.Estilo.rellenoHover
 
   readonly property real anchoPanel: anchoBarra + relleno * 2
   readonly property real altoPanel: altoBarra * 2 + separacion + relleno * 2
@@ -218,7 +219,7 @@ Item {
       height: Math.max(width, barra.height * barra.valor)
       radius: width / 2
       color: root.colorRelleno
-      Behavior on height { enabled: !arrastre.pressed; NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
+      Behavior on height { enabled: !arrastre.pressed; NumberAnimation { duration: K.Estilo.dur(K.Estilo.rapida); easing.type: K.Estilo.curva } }
     }
     Rectangle {
       id: perilla

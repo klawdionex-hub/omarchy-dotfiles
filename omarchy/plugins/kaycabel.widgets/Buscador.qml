@@ -3,6 +3,7 @@ import QtQuick.Effects
 import Quickshell
 import qs.Commons
 import qs.Commons as Commons
+import "../kaycabel.estilo" as K
 
 // Buscador de fondos (Wallhaven) dentro del menú de personalización.
 // Solo contenido apto (purity=100), tamaño mínimo de la pantalla, filtros de
@@ -21,7 +22,7 @@ Rectangle {
   color: menu.vidrio
   visible: abierto
   opacity: abierto ? 1 : 0
-  Behavior on opacity { NumberAnimation { duration: Style.duration(160); easing.type: Easing.OutCubic } }
+  Behavior on opacity { NumberAnimation { duration: K.Estilo.dur(K.Estilo.normal); easing.type: K.Estilo.curva } }
 
   // ---- Estado de la búsqueda ----
   property string consulta: ""
@@ -130,10 +131,10 @@ Rectangle {
           }
         }
       }
-      Boton {
+      K.Boton {
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        icono: "\u{F0156}"
+        glifo: "\u{F0156}"
         onPulsado: bus.cerrar()
       }
     }
@@ -143,12 +144,12 @@ Rectangle {
       spacing: 6
       Repeater {
         model: bus.tonos
-        Chip { required property var modelData; nombre: modelData.n; activo: bus.tono === modelData.v; onPulsado: { bus.tono = modelData.v; bus.buscar(true) } }
+        K.Chip { required property var modelData; nombre: modelData.n; activo: bus.tono === modelData.v; onPulsado: { bus.tono = modelData.v; bus.buscar(true) } }
       }
       Item { width: 14; height: 1 }
       Repeater {
         model: bus.tipos
-        Chip { required property var modelData; nombre: modelData.n; activo: bus.tipo === modelData.v; onPulsado: { bus.tipo = modelData.v; bus.buscar(true) } }
+        K.Chip { required property var modelData; nombre: modelData.n; activo: bus.tipo === modelData.v; onPulsado: { bus.tipo = modelData.v; bus.buscar(true) } }
       }
     }
 
@@ -189,8 +190,8 @@ Rectangle {
             anchors.fill: parent
             anchors.margins: 5
             scale: sobre.hovered ? 1.03 : 1
-            Behavior on scale { NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic } }
-            Rectangle { anchors.fill: parent; radius: 12; color: Qt.rgba(1, 1, 1, 0.06) }
+            Behavior on scale { NumberAnimation { duration: Style.duration(140); easing.type: K.Estilo.curva } }
+            Rectangle { anchors.fill: parent; radius: 12; color: K.Estilo.rellenoSuave }
             Image {
               id: img
               anchors.fill: parent
@@ -209,7 +210,7 @@ Rectangle {
               anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
               height: 24
               radius: 12
-              color: Qt.rgba(0, 0, 0, 0.55)
+              color: K.Estilo.velo
               Texto {
                 anchors.centerIn: parent
                 text: bus.poniendo === celda.modelData.id ? "Descargando…" : celda.modelData.res
@@ -239,29 +240,5 @@ Rectangle {
     color: bus.principal.tenue
     font.pixelSize: 10
     opacity: 0.7
-  }
-
-  component Chip: Rectangle {
-    id: ch
-    property string nombre: ""
-    property bool activo: false
-    signal pulsado()
-    width: chTexto.implicitWidth + 24
-    height: 28
-    radius: 14
-    color: activo ? Qt.rgba(0.88, 0.88, 0.88, 1) : (chArea.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.07))
-    Behavior on color { ColorAnimation { duration: Style.duration(120) } }
-    Texto { id: chTexto; anchors.centerIn: parent; text: ch.nombre; color: ch.activo ? "#1a1a1a" : Commons.Color.foreground }
-    MouseArea { id: chArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ch.pulsado() }
-  }
-
-  component Boton: Item {
-    id: b
-    property string icono: ""
-    signal pulsado()
-    width: 32; height: 32
-    Rectangle { anchors.fill: parent; radius: 16; color: bArea.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : "transparent" }
-    Texto { anchors.centerIn: parent; text: b.icono; font.pixelSize: 15 }
-    MouseArea { id: bArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: b.pulsado() }
   }
 }

@@ -1,6 +1,7 @@
 import QtQuick
 import qs.Commons
 import qs.Commons as Commons
+import "../kaycabel.estilo" as K
 
 // Lista de pendientes: escribe abajo y Enter para agregar; clic en el círculo
 // para marcarlo; la × (al pasar el mouse) lo borra.
@@ -55,7 +56,7 @@ Arrastrable {
       Rectangle {
         anchors.fill: parent
         radius: 8
-        color: sobre.hovered ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
+        color: sobre.hovered ? K.Estilo.rellenoSuave : "transparent"
       }
       // Casilla
       Rectangle {
@@ -132,7 +133,7 @@ Arrastrable {
       Texto {
         visible: entrada.text.length === 0
         text: "Agregar pendiente…"
-        color: Qt.rgba(1, 1, 1, 0.35)
+        color: K.Estilo.barraLlena
       }
     }
   }

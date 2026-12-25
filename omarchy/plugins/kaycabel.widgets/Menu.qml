@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import qs.Commons
 import qs.Commons as Commons
+import "../kaycabel.estilo" as K
 
 // Menú de personalización (botón de arriba de la barra lateral izquierda).
 // Copia el menú de escritorio de end4-pC (pctrade, GPL-3.0): carrusel de
@@ -17,7 +18,7 @@ Item {
   id: menu
   required property var w
 
-  readonly property color vidrio: Qt.rgba(Commons.Color.popups.background.r, Commons.Color.popups.background.g, Commons.Color.popups.background.b, 0.48)
+  readonly property color vidrio: K.Estilo.vidrio
   readonly property color texto: Commons.Color.foreground
   readonly property color tenue: w.textoTenue
   readonly property string home: Quickshell.env("HOME")
@@ -188,7 +189,7 @@ Item {
         opacity: 0
         scale: 0.96
         Component.onCompleted: { opacity = 1; scale = 1 }
-        Behavior on opacity { NumberAnimation { duration: Style.duration(180); easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Style.duration(180); easing.type: K.Estilo.curva } }
         Behavior on scale { NumberAnimation { duration: Style.duration(200); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
 
         // ---- Carrusel de fondos ----
@@ -223,7 +224,7 @@ Item {
               highlightRangeMode: ListView.StrictlyEnforceRange
               preferredHighlightBegin: 0
               preferredHighlightEnd: width * 0.52
-              highlightMoveDuration: Style.duration(220)
+              highlightMoveDuration: K.Estilo.dur(K.Estilo.suave)
               cacheBuffer: 200
               property int sobre: -1
               property bool rodando: false
@@ -252,7 +253,7 @@ Item {
                 required property int index
                 width: lista.ancho(index - lista.foco)
                 height: lista.height
-                Behavior on width { NumberAnimation { duration: Style.duration(200); easing.type: Easing.OutCubic } }
+                Behavior on width { NumberAnimation { duration: Style.duration(200); easing.type: K.Estilo.curva } }
 
                 Image {
                   id: img
@@ -266,7 +267,7 @@ Item {
                 }
                 Rectangle { id: msk; anchors.fill: parent; radius: 16; visible: false; layer.enabled: true }
                 MultiEffect { anchors.fill: parent; source: img; maskEnabled: true; maskSource: msk; visible: img.status === Image.Ready }
-                Rectangle { anchors.fill: parent; radius: 16; color: Qt.rgba(1, 1, 1, 0.06); visible: img.status !== Image.Ready }
+                Rectangle { anchors.fill: parent; radius: 16; color: K.Estilo.rellenoSuave; visible: img.status !== Image.Ready }
 
                 // Marca del fondo actual
                 Rectangle {
@@ -314,8 +315,8 @@ Item {
               anchors.fill: parent
               anchors.margins: 5
               radius: fila.radius - 4
-              color: filaArea.containsMouse || fila.abierta ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
-              Behavior on color { ColorAnimation { duration: Style.duration(120) } }
+              color: filaArea.containsMouse || fila.abierta ? K.Estilo.rellenoHover : "transparent"
+              Behavior on color { ColorAnimation { duration: K.Estilo.dur(K.Estilo.rapida) } }
             }
 
             Row {
@@ -378,8 +379,8 @@ Item {
         radius: 20
         color: menu.vidrio
         opacity: visible ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Style.duration(150); easing.type: Easing.OutCubic } }
-        Behavior on y { NumberAnimation { duration: Style.duration(160); easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Style.duration(150); easing.type: K.Estilo.curva } }
+        Behavior on y { NumberAnimation { duration: K.Estilo.dur(K.Estilo.normal); easing.type: K.Estilo.curva } }
         MouseArea { anchors.fill: parent }
 
         // ---- Fondo y estilo ----
@@ -390,37 +391,37 @@ Item {
           width: parent.width - 16
           spacing: 2
 
-          OpcionSub {
-            icono: "\u{F02EF}"; nombre: "Todos mis fondos"
+          K.Opcion {
+            glifo: "\u{F02EF}"; nombre: "Todos mis fondos"
             onPulsado: {
               menu.w.menuAbierto = false
               menu.ejecutar(["sh", "-c", "find \"$HOME/Pictures/Fondos\" -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \\) -not -path '*/intros/*' -print0 | xargs -0 setsid -f \"$HOME/.local/bin/elegir-fondos\""])
             }
           }
-          OpcionSub {
-            icono: "\u{F0EDC}"; nombre: "Agregar desde archivos"
+          K.Opcion {
+            glifo: "\u{F0EDC}"; nombre: "Agregar desde archivos"
             onPulsado: {
               menu.w.menuAbierto = false
               menu.ejecutar(["setsid", "-f", menu.home + "/.local/bin/agregar-fondos"])
             }
           }
-          OpcionSub {
-            icono: "\u{F0349}"; nombre: "Buscar fondos en internet"
+          K.Opcion {
+            glifo: "\u{F0349}"; nombre: "Buscar fondos en internet"
             onPulsado: { ventana.submenu = ""; ventana.buscador = true }
           }
-          OpcionSub {
-            icono: "\u{F049F}"; nombre: "Fondo al azar"
+          K.Opcion {
+            glifo: "\u{F049F}"; nombre: "Fondo al azar"
             onPulsado: {
               var l = menu.todosFondos.filter(function(p) { return p !== menu.fondoActual })
               if (l.length) menu.ponerFondo(l[Math.floor(Math.random() * l.length)])
             }
           }
-          OpcionSub {
-            icono: "\u{F024F}"; nombre: "Fondos del tema"
+          K.Opcion {
+            glifo: "\u{F024F}"; nombre: "Fondos del tema"
             onPulsado: { menu.w.menuAbierto = false; menu.ejecutar(["omarchy", "theme", "bg-switcher"]) }
           }
 
-          Rectangle { width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, 0.10) }
+          Rectangle { width: parent.width; height: 1; color: K.Estilo.rellenoHover }
           Row {
             x: 12; height: 28; spacing: 10
             Texto { anchors.verticalCenter: parent.verticalCenter; text: "\u{F0E0C}"; color: menu.tenue; font.pixelSize: 14 }
@@ -442,7 +443,7 @@ Item {
               Rectangle {
                 anchors.fill: parent
                 radius: 8
-                color: temaArea.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
+                color: temaArea.containsMouse ? K.Estilo.rellenoHover : "transparent"
               }
               Texto { x: 14; anchors.verticalCenter: parent.verticalCenter; text: tema.modelData; font.bold: tema.actual }
               Texto {
@@ -515,12 +516,12 @@ Item {
                   }
                   Rectangle { id: vmsk; anchors.fill: parent; radius: 12; visible: false; layer.enabled: true }
                   MultiEffect { anchors.fill: parent; source: vimg; maskEnabled: true; maskSource: vmsk; visible: vimg.status === Image.Ready }
-                  Rectangle { anchors.fill: parent; radius: 12; color: Qt.rgba(1, 1, 1, 0.06); visible: vimg.status !== Image.Ready }
+                  Rectangle { anchors.fill: parent; radius: 12; color: K.Estilo.rellenoSuave; visible: vimg.status !== Image.Ready }
                   Rectangle {
                     anchors.fill: parent; radius: 12
                     color: "transparent"
                     border.width: vid.actual ? 2 : 0
-                    border.color: Qt.rgba(0.88, 0.88, 0.88, 1)
+                    border.color: K.Estilo.activo
                   }
                   Rectangle {
                     anchors { left: parent.left; bottom: parent.bottom; margins: 5 }
@@ -537,29 +538,29 @@ Item {
               }
             }
           }
-          OpcionSub {
-            icono: "\u{F0DCF}"; nombre: "Agregar videos…"
+          K.Opcion {
+            glifo: "\u{F0DCF}"; nombre: "Agregar videos…"
             onPulsado: { menu.w.menuAbierto = false; menu.ejecutar(["setsid", "-f", menu.home + "/.local/bin/agregar-video-fondo"]) }
           }
-          OpcionSub {
-            icono: "\u{F02E9}"; nombre: "Volver a imagen fija"
+          K.Opcion {
+            glifo: "\u{F02E9}"; nombre: "Volver a imagen fija"
             visible: Util.isVideoPath(menu.fondoActual) || /\.gif$/i.test(menu.fondoActual)
             onPulsado: menu.volverAFijo()
           }
 
-          Rectangle { width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, 0.10) }
+          Rectangle { width: parent.width; height: 1; color: K.Estilo.rellenoHover }
           Row {
             x: 12; height: 28; spacing: 10
             Texto { anchors.verticalCenter: parent.verticalCenter; text: "\u{F0079}"; color: menu.tenue; font.pixelSize: 14 }
             Texto { anchors.verticalCenter: parent.verticalCenter; text: "Ahorro de energía"; color: menu.tenue; font.pixelSize: 12; font.bold: true }
           }
-          Interruptor {
-            icono: "\u{F0614}"; nombre: "Pausar si hay ventanas"
+          K.Interruptor {
+            glifo: "\u{F0614}"; nombre: "Pausar si hay ventanas"
             activo: menu.owe.ventanas
             onPulsado: menu.guardarOwe({ fullscreen: menu.owe.fullscreen, ventanas: !menu.owe.ventanas, bateria: menu.owe.bateria })
           }
-          Interruptor {
-            icono: "\u{F0293}"; nombre: "Pausar en pantalla completa"
+          K.Interruptor {
+            glifo: "\u{F0293}"; nombre: "Pausar en pantalla completa"
             activo: menu.owe.fullscreen
             onPulsado: menu.guardarOwe({ fullscreen: !menu.owe.fullscreen, ventanas: menu.owe.ventanas, bateria: menu.owe.bateria })
           }
@@ -604,13 +605,13 @@ Item {
           width: parent.width - 16
           spacing: 2
 
-          Interruptor {
-            icono: menu.w.bloqueados ? "\u{F0341}" : "\u{F0FC7}"
+          K.Interruptor {
+            glifo: menu.w.bloqueados ? "\u{F0341}" : "\u{F0FC7}"
             nombre: "Fijar posiciones"
             activo: menu.w.bloqueados
             onPulsado: menu.w.ponerBloqueo(!menu.w.bloqueados)
           }
-          Rectangle { width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, 0.10) }
+          Rectangle { width: parent.width; height: 1; color: K.Estilo.rellenoHover }
           Repeater {
             model: [
               { clave: "reloj", nombre: "Reloj", icono: "\u{F0954}" },
@@ -622,9 +623,9 @@ Item {
               { clave: "pendientes", nombre: "Pendientes", icono: "\u{F0C52}" },
               { clave: "visualizador", nombre: "Visualizador", icono: "\u{F0EA2}" }
             ]
-            Interruptor {
+            K.Interruptor {
               required property var modelData
-              icono: modelData.icono
+              glifo: modelData.icono
               nombre: modelData.nombre
               activo: !menu.w.ocultos[modelData.clave]
               onPulsado: menu.w.ponerOculto(modelData.clave, activo)
@@ -644,56 +645,5 @@ Item {
         onCerrar: { ventana.buscador = false; foco.forceActiveFocus() }
       }
     }
-  }
-
-  // ---- Piezas del menú ----
-  component OpcionSub: Item {
-    id: op
-    property string icono: ""
-    property string nombre: ""
-    signal pulsado()
-    width: parent ? parent.width : 200
-    height: 38
-    Rectangle { anchors.fill: parent; radius: 10; color: opArea.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : "transparent" }
-    Row {
-      anchors.verticalCenter: parent.verticalCenter
-      x: 12; spacing: 12
-      Texto { anchors.verticalCenter: parent.verticalCenter; text: op.icono; font.pixelSize: 16 }
-      Texto { anchors.verticalCenter: parent.verticalCenter; text: op.nombre; font.pixelSize: 13 }
-    }
-    MouseArea { id: opArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: op.pulsado() }
-  }
-
-  component Interruptor: Item {
-    id: sw
-    property string icono: ""
-    property string nombre: ""
-    property bool activo: false
-    signal pulsado()
-    width: parent ? parent.width : 200
-    height: 38
-    Rectangle { anchors.fill: parent; radius: 10; color: swArea.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent" }
-    Row {
-      anchors.verticalCenter: parent.verticalCenter
-      x: 12; spacing: 12
-      Texto { anchors.verticalCenter: parent.verticalCenter; text: sw.icono; font.pixelSize: 16; color: sw.activo ? menu.texto : menu.tenue }
-      Texto { anchors.verticalCenter: parent.verticalCenter; text: sw.nombre; font.pixelSize: 13; color: sw.activo ? menu.texto : menu.tenue }
-    }
-    // Interruptor gris claro
-    Rectangle {
-      anchors.right: parent.right; anchors.rightMargin: 12
-      anchors.verticalCenter: parent.verticalCenter
-      width: 34; height: 18; radius: 9
-      color: sw.activo ? Qt.rgba(0.88, 0.88, 0.88, 1) : Qt.rgba(1, 1, 1, 0.14)
-      Behavior on color { ColorAnimation { duration: Style.duration(140) } }
-      Rectangle {
-        width: 14; height: 14; radius: 7
-        anchors.verticalCenter: parent.verticalCenter
-        x: sw.activo ? parent.width - width - 2 : 2
-        color: sw.activo ? "#1a1a1a" : Qt.rgba(1, 1, 1, 0.7)
-        Behavior on x { NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic } }
-      }
-    }
-    MouseArea { id: swArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sw.pulsado() }
   }
 }

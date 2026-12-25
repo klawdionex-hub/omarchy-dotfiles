@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs.Commons
 import qs.Commons as Commons
+import "../kaycabel.estilo" as K
 
 // Panel de sesión estilo Caelestia: sale de la orilla derecha de la pantalla,
 // de vidrio (Hyprland difumina la capa "kaycabel-sesion"), sin contorno, con
@@ -164,8 +165,8 @@ Item {
               anchors.fill: parent
               radius: area.pressed ? 12 : (celda.activo ? 28 : 18)
               color: celda.activo ? root.acento : (area.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.08))
-              Behavior on radius { NumberAnimation { duration: Style.duration(180); easing.type: Easing.OutCubic } }
-              Behavior on color { ColorAnimation { duration: Style.duration(160) } }
+              Behavior on radius { NumberAnimation { duration: Style.duration(180); easing.type: K.Estilo.curva } }
+              Behavior on color { ColorAnimation { duration: K.Estilo.dur(K.Estilo.normal) } }
 
               Text {
                 anchors.centerIn: parent

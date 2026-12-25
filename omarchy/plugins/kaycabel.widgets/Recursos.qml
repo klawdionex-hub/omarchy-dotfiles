@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 import qs.Commons
+import "../kaycabel.estilo" as K
 
 // CPU, memoria, disco, temperatura y batería. Lee el sistema cada 10 s, y solo
 // mientras el widget está a la vista (tapado por ventanas = no lee nada).
@@ -31,7 +32,7 @@ Arrastrable {
       anchors.horizontalCenter: parent.horizontalCenter
       preferredRendererType: Shape.CurveRenderer
       ShapePath {
-        fillColor: "transparent"; strokeColor: Qt.rgba(1, 1, 1, 0.10); strokeWidth: 4; capStyle: ShapePath.RoundCap
+        fillColor: "transparent"; strokeColor: K.Estilo.rellenoHover; strokeWidth: 4; capStyle: ShapePath.RoundCap
         PathAngleArc { centerX: 24; centerY: 24; radiusX: 21; radiusY: 21; startAngle: 135; sweepAngle: 270 }
       }
       ShapePath {

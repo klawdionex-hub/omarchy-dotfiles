@@ -8,6 +8,7 @@ import Quickshell.Io
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
+import "../kaycabel.estilo" as K
 
 // Barra lateral izquierda estilo Caelestia (2026-12-22).
 // Invisible: solo una tira de 2 px en la orilla izquierda. Al llevar el mouse
@@ -246,10 +247,10 @@ Item {
         anchors.fill: parent
         opacity: ventana.abierta ? 1 : 0
         visible: opacity > 0.001
-        Behavior on opacity { NumberAnimation { duration: Style.duration(ventana.abierta ? 180 : 160); easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Style.duration(ventana.abierta ? 180 : 160); easing.type: K.Estilo.curva } }
         transform: Translate {
           x: ventana.abierta ? 0 : -6
-          Behavior on x { NumberAnimation { duration: Style.duration(180); easing.type: Easing.OutCubic } }
+          Behavior on x { NumberAnimation { duration: Style.duration(180); easing.type: K.Estilo.curva } }
         }
 
         // Vidrio pegado a la orilla, esquinas redondas solo del lado derecho
@@ -273,8 +274,8 @@ Item {
           Rectangle {
             anchors.fill: parent
             radius: 14
-            color: menuArea.containsMouse ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(1, 1, 1, 0.10)
-            Behavior on color { ColorAnimation { duration: Style.duration(120) } }
+            color: menuArea.containsMouse ? Qt.rgba(1, 1, 1, 0.22) : K.Estilo.rellenoHover
+            Behavior on color { ColorAnimation { duration: K.Estilo.dur(K.Estilo.rapida) } }
           }
           Text {
             anchors.centerIn: parent
@@ -351,7 +352,7 @@ Item {
               Rectangle {
                 anchors.centerIn: parent
                 width: 28; height: 28; radius: 8
-                color: appArea.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : (app.activa ? Qt.rgba(1, 1, 1, 0.10) : "transparent")
+                color: appArea.containsMouse ? K.Estilo.rellenoFuerte : (app.activa ? K.Estilo.rellenoHover : "transparent")
               }
               // Marca de la app enfocada, pegada a la orilla
               Rectangle {
@@ -359,7 +360,7 @@ Item {
                 width: 3; height: app.activa ? 16 : (app.modelData.ventanas.length > 1 ? 6 : 0)
                 radius: 1.5
                 color: Qt.rgba(0.88, 0.88, 0.88, app.activa ? 1 : 0.5)
-                Behavior on height { NumberAnimation { duration: Style.duration(160); easing.type: Easing.OutCubic } }
+                Behavior on height { NumberAnimation { duration: K.Estilo.dur(K.Estilo.normal); easing.type: K.Estilo.curva } }
               }
               Image {
                 anchors.centerIn: parent
@@ -490,7 +491,7 @@ Item {
         property real th: 0
         readonly property var t: vPuente.activa ? lateral.tarjeta : null
         onTChanged: if (t) { tx = t.x; ty = t.y; th = t.height }
-        Behavior on ty { enabled: dib.s > 0.5; NumberAnimation { duration: Style.duration(220); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
+        Behavior on ty { enabled: dib.s > 0.5; NumberAnimation { duration: K.Estilo.dur(K.Estilo.suave); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
         Behavior on th { enabled: dib.s > 0.5; NumberAnimation { duration: Style.duration(200); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
 
         property real s: vPuente.activa ? 1 : 0

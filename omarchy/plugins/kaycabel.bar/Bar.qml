@@ -10,6 +10,7 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "BarModel.js" as BarModel
+import "../kaycabel.estilo" as K
 
 Item {
   id: root
@@ -137,7 +138,7 @@ Item {
   // barForeground as it comes and add no fade of their own to it, which
   // would chase this one and trail behind.
   readonly property int colorFadeDuration: Style.duration(250)
-  readonly property int colorFadeEasing: Easing.OutCubic
+  readonly property int colorFadeEasing: K.Estilo.curva
   Behavior on barForeground { enabled: root.foregroundAnimationEnabled; ColorAnimation { duration: root.colorFadeDuration; easing.type: root.colorFadeEasing } }
   Behavior on background { ColorAnimation { duration: root.colorFadeDuration; easing.type: root.colorFadeEasing } }
   Behavior on urgent { ColorAnimation { duration: root.colorFadeDuration; easing.type: root.colorFadeEasing } }
@@ -1253,7 +1254,7 @@ Item {
   // whole room in 120ms.
   // Armed for removal, there is no target: every place gives its room up.
   function fadeDragRoom(seconds) {
-    var duration = Style.duration(120)
+    var duration = K.Estilo.dur(K.Estilo.rapida)
     var step = duration > 0 ? seconds * 1000 / duration : 1
     var target = barDragRemoveArmed ? "" : dragShareKey(barDragRoom)
     barDragShares = BarModel.fadeShares(barDragShares, target, step)
@@ -1358,7 +1359,7 @@ Item {
     from: 0
     to: 1
     duration: Style.duration(180)
-    easing.type: Easing.OutCubic
+    easing.type: K.Estilo.curva
     onFinished: root.finishBarSettle()
   }
 
@@ -2225,7 +2226,7 @@ Item {
         color: root.transparent ? "transparent"
           : (root.glassy ? Qt.rgba(root.glassBackground.r, root.glassBackground.g, root.glassBackground.b, barStrip.vidrioVisible ? root.tonoBarra : 0)
           : root.background)
-        Behavior on color { ColorAnimation { duration: Style.duration(barStrip.vidrioVisible ? 180 : 260); easing.type: Easing.OutCubic } }
+        Behavior on color { ColorAnimation { duration: Style.duration(barStrip.vidrioVisible ? 180 : 260); easing.type: K.Estilo.curva } }
       }
 
       // Fills a clear or glassy bar with the theme background while the Quake
@@ -2347,7 +2348,7 @@ Item {
           // Menú y escritorios (1, 2, 3...) invisibles hasta pasar el mouse.
           opacity: leftHover.hovered ? 1 : 0
           Behavior on opacity {
-            NumberAnimation { duration: Style.duration(160); easing.type: Easing.OutCubic }
+            NumberAnimation { duration: K.Estilo.dur(K.Estilo.normal); easing.type: K.Estilo.curva }
           }
           HoverHandler { id: leftHover }
         }
@@ -2453,8 +2454,8 @@ Item {
       scale: root.barDragRemoveArmed ? 0.82 : 1
       opacity: root.barDragRemoveArmed ? 0.55 : 1
 
-      Behavior on scale { NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic } }
-      Behavior on opacity { NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic } }
+      Behavior on scale { NumberAnimation { duration: Style.duration(140); easing.type: K.Estilo.curva } }
+      Behavior on opacity { NumberAnimation { duration: Style.duration(140); easing.type: K.Estilo.curva } }
 
       RoomOutline { opacity: root.transparent ? 0.45 : 0.94 }
 
@@ -2657,7 +2658,7 @@ Item {
         opacity: root.barMoveCandidate === modelData ? (root.transparent ? 0.45 : 0.7) : 0
 
         Behavior on opacity {
-          NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic }
+          NumberAnimation { duration: Style.duration(140); easing.type: K.Estilo.curva }
         }
       }
     }
@@ -2748,7 +2749,7 @@ Item {
       visible: sections.active && !root.vertical
       // Invisibles; con el mouse encima (o tablero abierto) salen en gris, como los números de escritorio vacíos (50 %)
       opacity: mostrar ? 0.5 : 0
-      Behavior on opacity { NumberAnimation { duration: Style.duration(iconosTablero.mostrar ? 180 : 160); easing.type: Easing.OutCubic } }
+      Behavior on opacity { NumberAnimation { duration: Style.duration(iconosTablero.mostrar ? 180 : 160); easing.type: K.Estilo.curva } }
       x: endList.x + endList.width + 6
       anchors.verticalCenter: parent.verticalCenter
       spacing: 4
@@ -2772,7 +2773,7 @@ Item {
           Rectangle {
             anchors.fill: parent
             radius: 8
-            color: icono.activo ? Qt.rgba(1, 1, 1, 0.28) : (iconoArea.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : "transparent")
+            color: icono.activo ? Qt.rgba(1, 1, 1, 0.28) : (iconoArea.containsMouse ? K.Estilo.rellenoFuerte : "transparent")
           }
           Text {
             anchors.centerIn: parent
@@ -3492,7 +3493,7 @@ Item {
         z: 50
 
         Behavior on opacity {
-          NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic }
+          NumberAnimation { duration: K.Estilo.dur(K.Estilo.rapida); easing.type: K.Estilo.curva }
         }
       }
     }
