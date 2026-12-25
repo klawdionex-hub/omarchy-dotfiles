@@ -150,7 +150,7 @@ Item {
   }
   Process {
     id: procClima
-    command: ["curl", "-fsS", "--max-time", "8", "--max-filesize", "4096", "https://wttr.in/?format=%t|%C|%f|%h|%w|%x&lang=es"]
+    command: ["sh", "-c", "curl -fsS --max-time 8 --max-filesize 4096 \"https://wttr.in/$(\"$HOME/.local/bin/clima-lugar\")?format=%t|%C|%f|%h|%w|%x&lang=es&m\""]
     stdout: StdioCollector {
       onStreamFinished: {
         var p = String(text).trim().split("|")

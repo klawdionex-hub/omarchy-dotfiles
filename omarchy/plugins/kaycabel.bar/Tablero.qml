@@ -152,7 +152,7 @@ Item {
   // Clima por la ubicación de la conexión (como el clima de Omarchy); cada 30 min como mucho
   Process {
     id: clima
-    command: ["curl", "-fsS", "--max-time", "6", "https://wttr.in/?format=%t|%C&lang=es"]
+    command: ["sh", "-c", "curl -fsS --max-time 6 \"https://wttr.in/$(\"$HOME/.local/bin/clima-lugar\")?format=%t|%C&lang=es&m\""]
     stdout: StdioCollector {
       onStreamFinished: {
         var p = String(text).trim().split("|")
