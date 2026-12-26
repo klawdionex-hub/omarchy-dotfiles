@@ -65,7 +65,7 @@ Item {
         property real s: ventana.activa ? 1 : 0
         Behavior on s {
           NumberAnimation {
-            duration: Style.duration(dibujo.s < (ventana.activa ? 1 : 0) ? 200 : 130)
+            duration: Style.duration(dibujo.s < (ventana.activa ? 1 : 0) ? 160 : 110)
             easing.type: Easing.Bezier
             easing.bezierCurve: Style.easeOut
           }

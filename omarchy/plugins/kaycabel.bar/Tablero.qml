@@ -76,7 +76,7 @@ Item {
   property real s: abierto ? 1 : 0
   Behavior on s {
     NumberAnimation {
-      duration: Style.duration(tablero.abierto ? 480 : 400)
+      duration: Style.duration(tablero.abierto ? 380 : 320)
       easing.type: Easing.Bezier
       easing.bezierCurve: tablero.abierto ? [0.05, 0.7, 0.1, 1.0, 1.0, 1.0] : [0.4, 0.0, 0.2, 1.0, 1.0, 1.0]
     }

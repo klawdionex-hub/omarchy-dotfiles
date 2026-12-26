@@ -304,7 +304,7 @@ Item {
 
       // Cerrada: el mouse debe quedarse un momento en la orilla para abrirla
       // (así no estorba al usar la orilla de las ventanas).
-      Timer { id: espera; interval: 300; onTriggered: ventana.encima = true }
+      Timer { id: espera; interval: 220; onTriggered: ventana.encima = true }
       HoverHandler {
         onHoveredChanged: {
           if (!hovered) { espera.stop(); ventana.encima = false }
@@ -318,10 +318,10 @@ Item {
         anchors.fill: parent
         opacity: ventana.abierta ? 1 : 0
         visible: opacity > 0.001
-        Behavior on opacity { NumberAnimation { duration: Style.duration(ventana.abierta ? 180 : 160); easing.type: K.Estilo.curva } }
+        Behavior on opacity { NumberAnimation { duration: Style.duration(ventana.abierta ? 140 : 130); easing.type: K.Estilo.curva } }
         transform: Translate {
           x: ventana.abierta ? 0 : -6
-          Behavior on x { NumberAnimation { duration: Style.duration(180); easing.type: K.Estilo.curva } }
+          Behavior on x { NumberAnimation { duration: Style.duration(140); easing.type: K.Estilo.curva } }
         }
 
         // Vidrio pegado a la orilla, esquinas redondas solo del lado derecho
@@ -706,7 +706,7 @@ Item {
         property real s: vPuente.activa ? 1 : 0
         Behavior on s {
           NumberAnimation {
-            duration: Style.duration(dib.s < (vPuente.activa ? 1 : 0) ? 200 : 130)
+            duration: Style.duration(dib.s < (vPuente.activa ? 1 : 0) ? 160 : 110)
             easing.type: Easing.Bezier
             easing.bezierCurve: Style.easeOut
           }
