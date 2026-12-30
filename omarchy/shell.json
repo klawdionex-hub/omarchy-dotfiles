@@ -108,16 +108,17 @@
   "dock": {
     "background": "glassy",
     "pinned": [
+      "omarchy-agent",
       "folio",
       "omarchy-browser",
-      "omarchy-agent",
       "cliamp",
       "Discord",
       "Spotify",
       "steam",
       "WhatsApp"
     ],
-    "position": "bottom"
+    "position": "bottom",
+    "visibility": "hidden"
   },
   "idle": {
     "lock": 300,

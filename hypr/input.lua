@@ -69,3 +69,14 @@
 -- hl.gesture({ fingers = 3, direction = "right", action = "unset" })
 -- hl.gesture({ fingers = 3, direction = "left", action = function() hl.dispatch(hl.dsp.focus({ direction = "l" })) end })
 -- hl.gesture({ fingers = 3, direction = "right", action = function() hl.dispatch(hl.dsp.focus({ direction = "r" })) end })
+
+-- Kay 2026-12-28: touchpad como en Caelestia (scroll tipo teléfono, botones físicos
+-- abajo). Respaldo en input.lua.bak-*.
+hl.config({
+  input = {
+    touchpad = {
+      natural_scroll = true,
+      clickfinger_behavior = false,
+    },
+  },
+})

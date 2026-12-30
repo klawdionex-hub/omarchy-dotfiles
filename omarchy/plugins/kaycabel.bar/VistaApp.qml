@@ -71,11 +71,22 @@ Item {
   }
   readonly property bool hayMusica: tipo === "spotify" && !!reproductor && !!reproductor.trackTitle
 
+  // Cada app tiene su propio fondo y foto: «chrome-www.reddit.com__-Default» → «reddit-com»
+  readonly property string claveApp: {
+    if (!appVista) return "otra"
+    var k = String(appVista.id).toLowerCase()
+      .replace(/^chrome-/, "").replace(/__.*$/, "").replace(/^www\./, "")
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40)
+    return k || "otra"
+  }
+  readonly property string lugarPerfil: "perfil-" + (tipo && tipo !== "otra" ? tipo : claveApp)
+
   Imagenes { id: imagenes }
-  readonly property string lugarFondo: "perfil-" + (tipo || "otra")
+  // Si la app aún no tiene imagen propia, usa la general de antes («perfil-otra»)
+  readonly property string lugarFondo: lugarPerfil
   readonly property string fuenteFondo: hayMusica && reproductor.trackArtUrl && !imagenes.mapa[lugarFondo]
-                                        ? reproductor.trackArtUrl : imagenes.ruta(lugarFondo, "")
-  readonly property string fuenteAvatar: imagenes.ruta("perfil-" + (tipo || "otra") + "-avatar", imagenes.ruta("avatar", ""))
+                                        ? reproductor.trackArtUrl : imagenes.ruta(lugarFondo, tipo === "otra" ? imagenes.ruta("perfil-otra", "") : "")
+  readonly property string fuenteAvatar: imagenes.ruta(lugarPerfil + "-avatar", imagenes.ruta(tipo === "otra" ? "perfil-otra-avatar" : "avatar", imagenes.ruta("avatar", "")))
 
   // Abrir / cerrar: se infla con rebote y se desinfla al irse
   property real inflado: 0
@@ -273,7 +284,7 @@ Item {
                     layer.effect: MultiEffect { maskEnabled: true; maskSource: mascaraAvatar }
                   }
                 }
-                function cambiarFoto() { vista.lateral.cerrarVista(); imagenes.cambiar("perfil-" + (vista.tipo || "otra") + "-avatar", "Tu foto en " + vista.nombreApp) }
+                function cambiarFoto() { vista.lateral.cerrarVista(); imagenes.cambiar(vista.lugarPerfil + "-avatar", "Tu foto en " + vista.nombreApp) }
                 MouseArea {
                   id: areaAvatar
                   anchors.fill: parent
