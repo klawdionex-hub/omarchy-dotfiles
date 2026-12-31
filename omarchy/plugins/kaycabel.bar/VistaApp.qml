@@ -222,6 +222,7 @@ Item {
                 playing: debe
                 onDebeChanged: playing = debe && frameCount > 1
                 onFrameCountChanged: if (frameCount > 1 && debe) playing = true
+                K.Reanimador { activo: parent.debe }
                 opacity: status === Image.Ready ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: K.Estilo.dur(K.Estilo.normal) } }
               }
@@ -280,6 +281,7 @@ Item {
                     playing: debe
                     onDebeChanged: playing = debe && frameCount > 1
                     onFrameCountChanged: if (frameCount > 1 && debe) playing = true
+                    K.Reanimador { activo: parent.debe }
                     layer.enabled: true
                     layer.effect: MultiEffect { maskEnabled: true; maskSource: mascaraAvatar }
                   }

@@ -381,6 +381,7 @@ Item {
         playing: debe
         // Si antes hubo una foto fija, Qt apaga la animación y no la vuelve a prender
         onFrameCountChanged: if (frameCount > 1 && debe) playing = true
+        K.Reanimador { activo: parent.debe }
         onPlayingChanged: if (!playing && frameCount > 1 && debe) playing = true
         opacity: status === Image.Ready ? 1 : 0
         onStatusChanged: red.lista = status === Image.Ready

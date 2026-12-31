@@ -31,6 +31,7 @@ Item {
     source: ir.animada ? ir.fuente : ""
     fillMode: Image.PreserveAspectCrop
     playing: ir.visible
+    Reanimador { activo: ir.visible }
     layer.enabled: true
   }
   Rectangle { id: mascara; anchors.fill: parent; radius: ir.radio; visible: false; layer.enabled: true }

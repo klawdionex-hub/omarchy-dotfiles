@@ -206,6 +206,7 @@ Item {
                   playing: debe
                   // Si antes hubo una foto fija, Qt apaga la animación y no la vuelve a prender
                   onFrameCountChanged: if (frameCount > 1 && debe) playing = true
+                  K.Reanimador { activo: parent.debe }
                   onPlayingChanged: if (!playing && frameCount > 1 && debe) playing = true
                   // La máscara va como efecto de la propia imagen: así el GIF sigue moviéndose
                   layer.enabled: true

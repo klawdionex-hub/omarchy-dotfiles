@@ -86,4 +86,23 @@ Singleton {
   readonly property int esperaOrilla: 300    // ms quieto en una orilla antes de abrir
   readonly property int esperaCierre: 400    // ms tras salir antes de cerrar
   readonly property int esperaTarjeta: 1200  // ms quieto sobre algo para mostrar detalles
+
+  // ---------- GIFs: reanimar tras prender o suspender ----------
+  // Sube en uno cuando el equipo vuelve de suspensión (salto de reloj) y
+  // poco después de arrancar; cada Reanimador escucha y prende su GIF.
+  property int reanimar: 0
+  property double ultimoTic: Date.now()
+  property Timer vigiaSueno: Timer {
+    interval: 3000; repeat: true; running: true
+    onTriggered: {
+      var ahora = Date.now()
+      if (ahora - e.ultimoTic > 12000) e.reanimar++
+      e.ultimoTic = ahora
+    }
+  }
+  property Timer alArrancar: Timer {
+    property int veces: 0
+    interval: 6000; repeat: true; running: veces < 3
+    onTriggered: { e.reanimar++; veces++ }
+  }
 }

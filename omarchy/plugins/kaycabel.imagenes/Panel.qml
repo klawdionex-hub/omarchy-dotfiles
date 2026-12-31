@@ -209,6 +209,7 @@ Item {
               fillMode: Image.PreserveAspectCrop
               asynchronous: true
               playing: ventana.visible
+              K.Reanimador { activo: ventana.visible }
               visible: false
               layer.enabled: true
             }
