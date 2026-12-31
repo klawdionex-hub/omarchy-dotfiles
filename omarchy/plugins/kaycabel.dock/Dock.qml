@@ -310,8 +310,13 @@ Item {
     for (var i = 0; i < windows.length; i++) windows[i].toplevel.close()
   }
 
-  function openApps() {
-    appGrid.open()
+  // La figurita de todas las apps abre el carrete (media luna, 2026-12-31).
+  // El cajón clásico sigue en Super+Alt+Espacio.
+  property bool carreteAbierto: false
+  property bool dockHovered: false
+  function openApps(pantalla, centroX, alturaBase, anchoDock) {
+    if (pantalla === undefined) { appGrid.open(); return }
+    carrete.abrir(pantalla, centroX, alturaBase, anchoDock)
   }
 
   readonly property var pinnedKeys: root.pendingPins || DockModel.pinnedIds(root.dockConfig, root.defaultDockConfig)
@@ -452,6 +457,7 @@ Item {
     // The layout commands call this after changing a workspace's mode.
     function refresh(): void { root.refresh() }
     function apps(): void { appGrid.toggle() }
+    function carrete(): void { if (docks.instances.length > 0) docks.instances[0].abrirCarrete() }
   }
 
   // An app dragged out of the app grid: the grid holds the pointer and
@@ -509,6 +515,12 @@ Item {
         dock: root
       }
     }
+  }
+
+  Carrete {
+    id: carrete
+    appLibrary: root.appLibrary
+    dock: root
   }
 
   AppGrid {

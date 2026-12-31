@@ -74,7 +74,8 @@ PanelWindow {
   readonly property bool autohide: !!dock && (dock.visibility === "hidden" || fullscreenMode === 1 || (dock.visibility === "first-app" && occupied))
   property bool revealed: false
   readonly property bool menuOpen: menuItem !== null || settingsMenu
-  readonly property bool tucked: autohide && !(revealed || menuOpen || dragging || movingDock || holdOpen || insertIndex >= 0)
+  // Con el carrete abierto el dock se esconde: la media luna queda al ras de la pantalla.
+  readonly property bool tucked: (!!dock && dock.carreteAbierto) || (autohide && !(revealed || menuOpen || dragging || movingDock || holdOpen || insertIndex >= 0))
   readonly property bool contentShown: shown && !tucked
 
   readonly property int gap: Style.spacing.xs
@@ -358,6 +359,23 @@ PanelWindow {
 
   onAutohideChanged: window.revealed = false
 
+  // El carrete se cierra solo cuando el mouse sale de él y del dock.
+  readonly property bool sobreDock: bodyHover.hovered || edgeHover.hovered
+  onSobreDockChanged: if (dock) dock.dockHovered = sobreDock
+
+  // La figurita de todas las apps va en el centro del dock (2026-12-31): las
+  // apps de la primera mitad pasan antes que ella. Solo se mueve el dibujo; el
+  // orden y el arrastre siguen igual.
+  readonly property int mitad: Math.floor(appRepeater.count / 2)
+
+  function abrirCarrete() {
+    if (!window.dock) return
+    if (window.vertical || window.position !== "bottom") { window.dock.openApps(); return }
+    // Centro de la figurita; la media luna sale desde el borde de la pantalla.
+    var c = botonApps.mapToItem(window.contentItem, botonApps.width / 2, 0)
+    window.dock.openApps(window.screen, c.x, 0, shelf.on ? shelf.width : body.width)
+  }
+
   Timer {
     id: hideTimer
     // Long enough to cross a gap between the edge and the icons, no longer.
@@ -558,7 +576,7 @@ PanelWindow {
       anchors.centerIn: parent
       columns: window.vertical ? 1 : appRepeater.count + 1
 
-      AppsSlot {}
+      AppsSlot { id: botonApps }
 
       Repeater {
         id: appRepeater
@@ -647,9 +665,10 @@ PanelWindow {
       NumberAnimation { duration: Style.duration(150); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut }
     }
 
+    readonly property real alCentro: window.mitad * window.slotSize
     transform: Translate {
-      x: window.vertical ? 0 : appsSlot.displayedShift
-      y: window.vertical ? appsSlot.displayedShift : 0
+      x: window.vertical ? 0 : appsSlot.displayedShift + appsSlot.alCentro
+      y: window.vertical ? appsSlot.displayedShift + appsSlot.alCentro : 0
     }
 
     mouse.onClicked: function(event) {
@@ -663,7 +682,7 @@ PanelWindow {
         return
       }
       window.closeMenu()
-      if (window.dock) window.dock.openApps()
+      window.abrirCarrete()
     }
 
     // A grid of app squares reads as "all apps" in any icon theme. Drawn
@@ -707,6 +726,12 @@ PanelWindow {
 
   component AppSlot: Slot {
     id: appSlot
+
+    transform: Translate {
+      readonly property real d: appSlot.index < window.mitad ? -window.slotSize : 0
+      x: window.vertical ? 0 : d
+      y: window.vertical ? d : 0
+    }
 
     required property int index
     required property string key
