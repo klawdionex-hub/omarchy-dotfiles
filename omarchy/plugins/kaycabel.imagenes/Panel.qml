@@ -208,7 +208,6 @@ Item {
               sourceSize: Qt.size(200, 200)
               fillMode: Image.PreserveAspectCrop
               asynchronous: true
-              playing: ventana.visible
               K.Reanimador { activo: ventana.visible }
               visible: false
               layer.enabled: true

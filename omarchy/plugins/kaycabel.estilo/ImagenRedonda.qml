@@ -30,7 +30,6 @@ Item {
     visible: false
     source: ir.animada ? ir.fuente : ""
     fillMode: Image.PreserveAspectCrop
-    playing: ir.visible
     Reanimador { activo: ir.visible }
     layer.enabled: true
   }
