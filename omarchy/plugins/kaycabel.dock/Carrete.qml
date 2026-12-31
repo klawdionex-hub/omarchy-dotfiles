@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Io
 import qs.Commons
 import qs.Commons as Commons
 import "../kaycabel.estilo" as K
@@ -13,7 +14,9 @@ import "../kaycabel.estilo" as K
 // Gira con la ruedita y las flechas del teclado; el buscador de abajo lo gira
 // hasta la primera app que coincide. Al pasar el mouse por una app, su logo se
 // ve en grande en el centro. Se cierra al sacar el mouse o al elegir una app.
-// Fase 2 (pendiente): que reaccione a la música.
+// Fase 2 (2026-12-31): aura estilo osu!: barritas finas que salen del borde,
+// giran despacio y la media luna late con los graves. cava solo corre mientras
+// el carrete está abierto; sin música no se ve ninguna barrita.
 Item {
   id: root
 
@@ -162,6 +165,37 @@ Item {
   }
   Timer { id: salida; interval: K.Estilo.dur(140) + 20; onTriggered: root.vivo = false }
 
+  // ---------- Música (cava) ----------
+  readonly property int bandas: 32
+  property var niveles: []
+  property real fase: 0
+  readonly property real graves: niveles.length > 2 ? (niveles[0] + niveles[1] + niveles[2]) / 3 : 0
+  readonly property int barras: 120      // barritas en la media luna
+  readonly property int vueltas: 3       // el espectro se repite 3 veces a lo largo del arco
+  readonly property real largoAura: 150  // largo máximo de una barrita
+  function nivelBarra(i) {
+    if (niveles.length === 0) return 0
+    var tramo = barras / vueltas
+    var idx = Math.floor(((i + fase) % tramo) / tramo * bandas)
+    return niveles[Math.min(bandas - 1, Math.max(0, idx))] || 0
+  }
+  onVivoChanged: if (!vivo) { niveles = []; fase = 0 }
+
+  Process {
+    id: cava
+    running: root.vivo
+    command: ["cava", "-p", decodeURIComponent(String(Qt.resolvedUrl("cava-carrete.conf")).replace("file://", ""))]
+    stdout: SplitParser {
+      onRead: function(linea) {
+        var partes = linea.split(";")
+        var n = []
+        for (var i = 0; i < root.bandas && i < partes.length; i++) n.push(Math.min(1, (parseInt(partes[i]) || 0) / 1000))
+        root.niveles = n
+        root.fase = (root.fase + 0.1) % root.barras
+      }
+    }
+  }
+
   Loader {
     id: cargador
     active: root.vivo
@@ -181,7 +215,8 @@ Item {
       exclusionMode: ExclusionMode.Ignore
       exclusiveZone: 0
       anchors { bottom: true; left: true; right: true }
-      implicitHeight: Math.ceil(root.alturaBase + root.radio + 4)
+      // Cabe la media luna y el aura de barritas encima.
+      implicitHeight: Math.ceil(root.alturaBase + root.radio + root.largoAura + 12)
 
       readonly property bool dentro: zona.dentro
 
@@ -203,6 +238,43 @@ Item {
         transformOrigin: Item.Bottom
         Behavior on opacity { NumberAnimation { duration: K.Estilo.dur(root.abierto ? 180 : 130); easing.type: K.Estilo.curva } }
         Behavior on scale { NumberAnimation { duration: K.Estilo.dur(root.abierto ? 180 : 130); easing.type: K.Estilo.curva } }
+
+        // Aura estilo osu!: barritas finas que salen del borde con la música.
+        Repeater {
+          model: root.barras
+          delegate: Item {
+            id: rayo
+            required property int index
+            readonly property real v: root.nivelBarra(index)
+            readonly property real fr: index / (root.barras - 1)
+            // Aparecen con el barrido de apertura, de izquierda a derecha
+            visible: v > 0.04 && root.barrido * 1.02 >= fr
+            x: disco.cx
+            y: disco.cy
+            width: 0
+            height: 0
+            transformOrigin: Item.TopLeft
+            rotation: 180 + fr * 180
+            Rectangle {
+              x: root.radio * capa.scale + 2
+              y: -height / 2
+              width: rayo.v * root.largoAura
+              height: Math.max(1.5, Math.PI * root.radio / root.barras * 0.7)
+              // Del mismo vidrio que la media luna (se ve en fondos claros y oscuros), con un filo claro.
+              color: Qt.rgba(K.Estilo.fondoTema.r, K.Estilo.fondoTema.g, K.Estilo.fondoTema.b, Math.min(0.62, 0.25 + rayo.v * 0.6))
+              border.width: 0.5
+              border.color: Qt.rgba(1, 1, 1, Math.min(0.25, rayo.v * 0.4))
+              antialiasing: true
+            }
+          }
+        }
+
+        // La media luna late un poquito con los graves.
+        Item {
+          id: capa
+          anchors.fill: parent
+          transformOrigin: Item.Bottom
+          scale: 1 + root.graves * 0.035
 
         // Vidrio: el mismo de la barra lateral (fondo del tema al 48 %, Hyprland lo difumina).
         Shape {
@@ -242,6 +314,7 @@ Item {
               direction: PathArc.Clockwise
             }
           }
+        }
         }
 
         // El mouse: dentro solo si está sobre la media luna (no en las esquinas).
