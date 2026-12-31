@@ -194,6 +194,13 @@ Item {
           layer.effect: MultiEffect { maskEnabled: true; maskSource: mascara }
 
 
+          // Toda la tarjeta teñida con el color difuminado del banner
+          Item {
+            anchors.fill: parent
+            opacity: vista.visibilidad
+            K.FondoDifuminado { anchors.fill: parent; fuente: vista.fuenteFondo }
+          }
+
           // ---- Fondo de perfil ----
           Item {
             id: fondo

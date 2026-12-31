@@ -44,6 +44,11 @@ Item {
   // sacar el mouse de la barra y del panel.
   property bool abierto: false
   property int pestana: 0
+  // Color difuminado del panel: en Música, la portada de la canción (o el
+  // disco); en las demás pestañas, tu foto del tablero
+  readonly property url fuenteDifuminado: pestana === 1
+    ? (musica && musica.trackArtUrl ? musica.trackArtUrl : imagenes.ruta("musica-disco", Qt.resolvedUrl("tablero-musica.jpg")))
+    : imagenes.ruta("avatar", Qt.resolvedUrl("tablero-avatar.jpg"))
   property bool panelHover: false
   readonly property bool cerca: bar.tableroBarHover || panelHover
 
@@ -257,6 +262,16 @@ Item {
             PathLine { x: forma.x0; y: forma.yb + forma.rc }
             PathArc { x: forma.x0 - forma.rc; y: forma.yb; radiusX: forma.rc; radiusY: forma.rc; direction: PathArc.Counterclockwise }
           }
+        }
+
+        // Fondo teñido con el color de la imagen de la pestaña
+        K.FondoDifuminado {
+          x: forma.x0; y: forma.yb
+          width: tablero.anchoPanel
+          height: Math.max(0, forma.y1 - forma.yb)
+          visible: tablero.s > 0.001
+          radioAbajo: forma.r
+          fuente: tablero.fuenteDifuminado
         }
 
         // Contenido: se recorta mientras el panel baja
