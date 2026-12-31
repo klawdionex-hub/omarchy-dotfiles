@@ -3,6 +3,8 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Services.Mpris
+import Quickshell.Services.Pipewire
+import Quickshell.Io
 import qs.Commons
 import qs.Commons as Commons
 import "../kaycabel.estilo" as K
@@ -20,7 +22,7 @@ Item {
 
   readonly property var app: lateral.vistaDatos          // { id, nombre, icono, ventanas, direcciones, escritorios }
   readonly property bool activa: !!app
-  readonly property int ancho: 300
+  readonly property int ancho: 340
 
   // Qué app es, para saber qué mostrar
   // Mientras se recoge, sigue mostrando la última app (no cambia el texto a medio cerrar)
@@ -81,6 +83,114 @@ Item {
   }
   readonly property string lugarPerfil: "perfil-" + (tipo && tipo !== "otra" ? tipo : claveApp)
 
+  // ---------- Funciones prácticas (2026-12-30) ----------
+  // App web de Chrome: «chrome-open.spotify.com__-Default» → «open.spotify.com»
+  readonly property bool esWeb: !!appVista && String(appVista.id).indexOf("chrome-") === 0
+  readonly property string hostWeb: esWeb ? String(appVista.id).replace(/^chrome-/, "").replace(/__.*$/, "") : ""
+  // Accesos rápidos: direcciones de la propia app (abren en una ventana nueva de la app)
+  readonly property var accesos: {
+    var h = hostWeb.replace(/^www\./, "")
+    var m = {
+      "open.spotify.com": [["\u{F0349}", "Buscar", "/search"], ["\u{F0CB8}", "Biblioteca", "/collection"], ["\u{F02D1}", "Me gusta", "/collection/tracks"]],
+      "discord.com": [["\u{F0369}", "Mensajes", "/channels/@me"], ["\u{F0349}", "Explorar", "/discovery"]],
+      "reddit.com": [["\u{F02DC}", "Inicio", "/"], ["\u{F0238}", "Populares", "/r/popular"], ["\u{F00C0}", "Guardados", "/user/me/saved"]],
+      "pinterest.com": [["\u{F0415}", "Crear pin", "/pin-creation-tool/"], ["\u{F0349}", "Explorar", "/ideas/"]],
+      "youtube.com": [["\u{F05C3}", "Suscripciones", "/feed/subscriptions"], ["\u{F0954}", "Ver luego", "/playlist?list=WL"], ["\u{F02DA}", "Historial", "/feed/history"]],
+      "netflix.com": [["\u{F0412}", "Mi lista", "/browse/my-list"], ["\u{F0E2A}", "Novedades", "/latest"]],
+      "claude.ai": [["\u{F0415}", "Nueva conversación", "/new"], ["\u{F024B}", "Proyectos", "/projects"]]
+    }
+    return m[h] || []
+  }
+  function abrirWeb(ruta) { Quickshell.execDetached(["omarchy-launch-webapp", "https://" + hostWeb + ruta]) }
+  function nuevaVentana() {
+    if (!appVista) return
+    if (esWeb) { abrirWeb("/"); return }
+    var e = DesktopEntries.heuristicLookup(appVista.id)
+    if (e) e.execute()
+  }
+  function cerrarTodas() {
+    if (!appVista) return
+    var v = appVista.ventanas.slice()
+    lateral.cerrarVista()
+    for (var i = 0; i < v.length; i++) v[i].close()
+  }
+  property var appReinicio: null
+  function reiniciar() {
+    appReinicio = { id: appVista.id, web: esWeb, host: hostWeb }
+    cerrarTodas()
+    relanzar.restart()
+  }
+  Timer {
+    id: relanzar; interval: 1500
+    onTriggered: {
+      var r = vista.appReinicio
+      if (!r) return
+      if (r.web) Quickshell.execDetached(["omarchy-launch-webapp", "https://" + r.host + "/"])
+      else { var e = DesktopEntries.heuristicLookup(r.id); if (e) e.execute() }
+      vista.appReinicio = null
+    }
+  }
+  // Ventana elegida (la última miniatura señalada) para «Mover a»
+  property int elegida: 0
+  function moverA(n) {
+    if (!appVista) return
+    var dir = appVista.direcciones[Math.min(elegida, appVista.direcciones.length - 1)]
+    Quickshell.execDetached(["hyprctl", "eval", "hl.dispatch(hl.dsp.window.move({ workspace = '" + n + "', follow = false, window = 'address:" + dir + "' }))"])
+  }
+
+  // Consumo: memoria y procesador (solo se mide con la vista abierta, cada 3 s)
+  property int memoria: 0
+  property int procesador: 0
+  property var pids: []
+  Process {
+    id: medir
+    stdout: StdioCollector {
+      onStreamFinished: {
+        var c = String(text).trim().split(/\s+/)
+        vista.memoria = Number(c[0]) || 0
+        vista.procesador = Number(c[1]) || 0
+        vista.pids = c.slice(2)
+      }
+    }
+  }
+  Timer {
+    running: vista.activa
+    interval: 3000; repeat: true; triggeredOnStart: true
+    onTriggered: {
+      if (medir.running || !vista.app) return
+      medir.command = [Quickshell.env("HOME") + "/.config/omarchy/plugins/kaycabel.bar/consumo.sh"].concat(vista.app.direcciones)
+      medir.running = true
+    }
+  }
+  function textoMemoria(mb) { return mb >= 1024 ? (mb / 1024).toFixed(1) + " GB" : mb + " MB" }
+
+  // Sonido de la app: sus flujos de audio en PipeWire (las apps web comparten
+  // el de Chrome, así que ahí se controla todo Chrome)
+  readonly property var flujos: {
+    if (!activa || !appVista) return []
+    var ns = Pipewire.nodes ? Pipewire.nodes.values : []
+    var clave = String(appVista.nombre || "").toLowerCase().split(" ")[0]
+    var out = []
+    for (var i = 0; i < ns.length; i++) {
+      var n = ns[i]
+      if (!n || !n.isStream || n.isSink || !n.audio) continue
+      var pr = n.properties || {}
+      var bin = String(pr["application.process.binary"] || "").toLowerCase()
+      var nom = String(pr["application.name"] || "").toLowerCase()
+      var pid = String(pr["application.process.id"] || "")
+      var es = esWeb ? (bin.indexOf("chrome") >= 0 || nom.indexOf("chrome") >= 0)
+                     : (pids.indexOf(pid) >= 0 || (clave.length > 2 && (bin.indexOf(clave) >= 0 || nom.indexOf(clave) >= 0)))
+      if (es) out.push(n)
+    }
+    return out
+  }
+  PwObjectTracker { objects: vista.flujos }
+  readonly property bool haySonido: flujos.length > 0 && !!flujos[0].audio
+  readonly property real volumen: haySonido ? flujos[0].audio.volume : 0
+  readonly property bool mudo: haySonido && flujos[0].audio.muted
+  function ponerVolumen(v) { for (var i = 0; i < flujos.length; i++) if (flujos[i].audio) flujos[i].audio.volume = Math.max(0, Math.min(1, v)) }
+  function alternarMudo() { var m = !mudo; for (var i = 0; i < flujos.length; i++) if (flujos[i].audio) flujos[i].audio.muted = m }
+
   Imagenes { id: imagenes }
   // Si la app aún no tiene imagen propia, usa la general de antes («perfil-otra»)
   readonly property string lugarFondo: lugarPerfil
@@ -92,11 +202,12 @@ Item {
   property real inflado: 0
   property real visibilidad: 0
   property var ultima: null            // lo último mostrado, para dibujar mientras se desinfla
-  onAppChanged: if (app) ultima = app
+  onAppChanged: { if (app) ultima = app; elegida = 0 }
   // Estilo Caelestia: al abrir, el vidrio se extiende desde la barra y el contenido
   // aparece mientras se estira; al cerrar, el contenido se apaga primero y el vidrio
   // se recoge de regreso dentro de la barra (sin desvanecerse de golpe).
   onActivaChanged: {
+    if (!activa) { memoria = 0; procesador = 0 }
     if (activa) { recoger.stop(); apagar.stop(); extender.restart(); encender.restart() }
     else { extender.stop(); encender.stop(); apagar.restart(); recoger.restart() }
   }
@@ -204,7 +315,7 @@ Item {
           // ---- Fondo de perfil ----
           Item {
             id: fondo
-            width: parent.width; height: 100
+            width: parent.width; height: 120
             opacity: vista.visibilidad
             Rectangle { anchors.fill: parent; color: K.Estilo.rellenoFuerte }
             // Sin imagen: el icono de la app grande y tenue
@@ -402,45 +513,186 @@ Item {
               }
             }
 
-            // ---- Ventanas: clic para ir ----
-            Column {
+            // ---- Ventanas: miniatura en vivo, clic para ir, equis para cerrar ----
+            Grid {
+              id: rejilla
+              readonly property int n: vista.ultima ? Math.min(4, vista.ultima.ventanas.length) : 0
+              columns: n > 1 ? 2 : 1
+              spacing: 8
               width: parent.width
-              spacing: 2
               Repeater {
-                model: vista.ultima ? Math.min(4, vista.ultima.ventanas.length) : 0
+                model: rejilla.n
                 Item {
-                  id: filaV
+                  id: mini
                   required property int index
-                  width: columna.width; height: 30
-                  readonly property string titulo: vista.ultima ? String(vista.ultima.ventanas[index].title || "") : ""
+                  readonly property var toplevel: vista.ultima ? vista.ultima.ventanas[index] : null
+                  readonly property string titulo: toplevel ? String(toplevel.title || "") : ""
                   readonly property int escritorio: vista.ultima && vista.ultima.escritorios ? vista.ultima.escritorios[index] : -1
+                  width: rejilla.n > 1 ? (rejilla.width - rejilla.spacing) / 2 : rejilla.width
+                  height: cuadro.height + 20
                   Rectangle {
-                    anchors.fill: parent; radius: 10
-                    color: areaV.containsMouse ? K.Estilo.rellenoHover : "transparent"
-                    Behavior on color { ColorAnimation { duration: K.Estilo.dur(K.Estilo.rapida) } }
+                    id: cuadro
+                    width: parent.width; height: rejilla.n > 1 ? 82 : 150
+                    radius: 12
+                    color: K.Estilo.rellenoSuave
+                    border.width: rejilla.n > 1 && vista.elegida === mini.index ? 2 : 0
+                    border.color: K.Estilo.rellenoFuerte
+                    Rectangle { id: mascaraMini; anchors.fill: parent; anchors.margins: 2; radius: 10; visible: false; layer.enabled: true }
+                    ScreencopyView {
+                      anchors.fill: parent; anchors.margins: 2
+                      captureSource: vista.activa ? mini.toplevel : null
+                      live: vista.activa
+                      paintCursor: false
+                      constraintSize: Qt.size(width * 2, height * 2)
+                      layer.enabled: true
+                      layer.effect: MultiEffect { maskEnabled: true; maskSource: mascaraMini }
+                    }
+                    Rectangle {
+                      anchors.fill: parent; radius: 12
+                      color: areaMini.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
+                    }
+                    MouseArea {
+                      id: areaMini
+                      anchors.fill: parent
+                      hoverEnabled: true
+                      cursorShape: Qt.PointingHandCursor
+                      onContainsMouseChanged: if (containsMouse) vista.elegida = mini.index
+                      onClicked: { vista.lateral.irA(vista.ultima.direcciones[mini.index]); vista.lateral.cerrarVista() }
+                    }
+                    K.Boton {
+                      anchors { right: parent.right; top: parent.top; margins: 4 }
+                      tam: 24; tamIcono: 13
+                      glifo: "\u{F0156}"
+                      opacity: areaMini.containsMouse || hovered ? 1 : 0
+                      property bool hovered: false
+                      Behavior on opacity { NumberAnimation { duration: K.Estilo.dur(K.Estilo.rapida) } }
+                      Rectangle { z: -1; anchors.fill: parent; radius: width / 2; color: Qt.rgba(0, 0, 0, 0.55) }
+                      HoverHandler { onHoveredChanged: parent.hovered = hovered }
+                      onPulsado: if (mini.toplevel) mini.toplevel.close()
+                    }
                   }
                   Texto {
-                    anchors { left: parent.left; leftMargin: 8; right: etiquetaEsc.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                    text: vista.ultima && vista.ultima.ventanas.length === 1 ? "Ir a la ventana" : filaV.titulo
-                    font.pixelSize: 12
+                    anchors { left: parent.left; right: etiquetaEsc.left; rightMargin: 6; top: cuadro.bottom; topMargin: 4 }
+                    text: mini.titulo
+                    font.pixelSize: 11
                   }
                   Texto {
                     id: etiquetaEsc
-                    anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                    text: filaV.escritorio > 0 ? "Escritorio " + filaV.escritorio : (filaV.escritorio < -1 ? "Minimizada" : "")
+                    anchors { right: parent.right; top: cuadro.bottom; topMargin: 4 }
+                    text: mini.escritorio > 0 ? String(mini.escritorio) : (mini.escritorio < -1 ? "Min." : "")
                     color: K.Estilo.textoApagado; font.pixelSize: 10
                   }
+                }
+              }
+            }
+
+            // ---- Accesos rápidos de la app ----
+            Flow {
+              visible: vista.accesos.length > 0
+              width: parent.width
+              spacing: 6
+              Repeater {
+                model: vista.accesos
+                Rectangle {
+                  required property var modelData
+                  height: 28; radius: 14
+                  width: filaAcceso.implicitWidth + 20
+                  color: areaAcceso.containsMouse ? K.Estilo.rellenoFuerte : K.Estilo.rellenoSuave
+                  Behavior on color { ColorAnimation { duration: K.Estilo.dur(K.Estilo.rapida) } }
+                  Row {
+                    id: filaAcceso
+                    anchors.centerIn: parent
+                    spacing: 6
+                    K.Icono { glifo: modelData[0]; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
+                    Texto { text: modelData[1]; font.pixelSize: 11; anchors.verticalCenter: parent.verticalCenter }
+                  }
                   MouseArea {
-                    id: areaV
+                    id: areaAcceso
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                      vista.lateral.irA(vista.ultima.direcciones[filaV.index])
-                      vista.lateral.cerrarVista()
-                    }
+                    onClicked: { vista.abrirWeb(modelData[2]); vista.lateral.cerrarVista() }
                   }
                 }
+              }
+            }
+
+            // ---- Sonido de la app ----
+            Item {
+              visible: vista.haySonido
+              width: parent.width; height: 28
+              K.Boton {
+                id: botonMudo
+                anchors.verticalCenter: parent.verticalCenter
+                tam: 28; tamIcono: 15
+                glifo: vista.mudo ? "\u{F075F}" : (vista.volumen < 0.34 ? "\u{F057F}" : (vista.volumen < 0.67 ? "\u{F0580}" : "\u{F057E}"))
+                onPulsado: vista.alternarMudo()
+              }
+              Rectangle {
+                id: pistaVol
+                anchors { left: botonMudo.right; leftMargin: 8; right: textoVol.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                height: 6; radius: 3
+                color: K.Estilo.barraPista
+                Rectangle {
+                  height: parent.height; radius: 3
+                  width: parent.width * Math.min(1, vista.volumen)
+                  color: vista.mudo ? K.Estilo.textoApagado : K.Estilo.activo
+                }
+                MouseArea {
+                  anchors.fill: parent; anchors.margins: -8
+                  cursorShape: Qt.PointingHandCursor
+                  function poner(x) { vista.ponerVolumen((x - 8) / pistaVol.width) }
+                  onPressed: (m) => poner(m.x)
+                  onPositionChanged: (m) => { if (pressed) poner(m.x) }
+                }
+              }
+              Texto {
+                id: textoVol
+                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                width: 64; horizontalAlignment: Text.AlignRight
+                text: vista.esWeb ? "Chrome " + Math.round(vista.volumen * 100) + "%" : Math.round(vista.volumen * 100) + "%"
+                color: K.Estilo.textoApagado; font.pixelSize: 10
+              }
+            }
+
+            // ---- Mover a otro escritorio ----
+            Row {
+              visible: vista.ultima && vista.ultima.ventanas.length > 0
+              spacing: 4
+              Texto {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "Mover a"; color: K.Estilo.textoTenue; font.pixelSize: 11
+                width: 52
+              }
+              Repeater {
+                model: 5
+                Rectangle {
+                  required property int index
+                  readonly property bool aqui: vista.ultima && vista.ultima.escritorios && vista.ultima.escritorios[Math.min(vista.elegida, vista.ultima.escritorios.length - 1)] === index + 1
+                  width: 26; height: 26; radius: 13
+                  color: aqui ? K.Estilo.activo : (areaEsc.containsMouse ? K.Estilo.rellenoFuerte : K.Estilo.rellenoSuave)
+                  Texto { anchors.centerIn: parent; text: String(index + 1); font.pixelSize: 11; color: parent.aqui ? K.Estilo.sobreActivo : K.Estilo.texto }
+                  MouseArea { id: areaEsc; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: vista.moverA(index + 1) }
+                }
+              }
+            }
+
+            // ---- Consumo y acciones ----
+            Item {
+              width: parent.width; height: 30
+              Texto {
+                anchors { left: parent.left; verticalCenter: parent.verticalCenter; right: acciones.left; rightMargin: 6 }
+                visible: vista.memoria > 0
+                text: (vista.esWeb ? "Chrome: " : "") + vista.textoMemoria(vista.memoria) + " · " + vista.procesador + "% CPU"
+                color: K.Estilo.textoApagado; font.pixelSize: 10
+              }
+              Row {
+                id: acciones
+                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                spacing: 2
+                K.Boton { tam: 28; tamIcono: 15; glifo: "\u{F0415}"; ayuda: "Nueva ventana"; onPulsado: { vista.nuevaVentana(); vista.lateral.cerrarVista() } }
+                K.Boton { tam: 28; tamIcono: 15; glifo: "\u{F0450}"; ayuda: "Reiniciar"; onPulsado: vista.reiniciar() }
+                K.Boton { tam: 28; tamIcono: 15; glifo: "\u{F05AD}"; ayuda: "Cerrar todas"; onPulsado: vista.cerrarTodas() }
               }
             }
           }

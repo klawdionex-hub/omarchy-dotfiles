@@ -41,7 +41,7 @@ Item {
   }
   readonly property var widgetsVisibles: widgetsLateral.filter(function(id) { return !lateral.ocultos[id] })
 
-  readonly property int grosor: 34
+  readonly property int grosor: 40
   readonly property int radio: 14
   readonly property color colorVidrio: Qt.rgba(Commons.Color.popups.background.r, Commons.Color.popups.background.g,
     Commons.Color.popups.background.b, bar.tonoVidrio !== undefined ? bar.tonoVidrio : 0.48)
@@ -87,7 +87,7 @@ Item {
   function cerrarVista() { esperaVista.stop(); vistaId = "" }
   readonly property string vistaAjuste: vistaId.indexOf("ajuste:") === 0 ? vistaId.slice(7) : ""
   readonly property var conVistaAjuste: ["omarchy.network", "omarchy.bluetooth", "omarchy.audio", "omarchy.power"]
-  Timer { id: esperaVista; interval: 1000; onTriggered: { lateral.vistaY = lateral.candidatoY; lateral.vistaId = lateral.candidatoId } }
+  Timer { id: esperaVista; interval: 300; onTriggered: { lateral.vistaY = lateral.candidatoY; lateral.vistaId = lateral.candidatoId } }
   Timer { id: cerrarVistaTimer; interval: 350; onTriggered: if (!lateral.encimaVista && !lateral.encimaIcono) lateral.vistaId = "" }
   onEncimaVistaChanged: if (!encimaVista && !encimaIcono && vistaId !== "") cerrarVistaTimer.restart()
   onBandejaAbiertaChanged: if (bandejaAbierta) cerrarVista()
@@ -344,10 +344,10 @@ Item {
           property bool marcado: false
           property int numero: 0
           signal pulsado()
-          width: 28; height: 28
+          width: 32; height: 32
           Rectangle {
             anchors.fill: parent; anchors.margins: 1
-            radius: 13
+            radius: 15
             color: bb.marcado ? Qt.rgba(1, 1, 1, 0.28) : (bbArea.containsMouse ? K.Estilo.rellenoFuerte : "transparent")
             Behavior on color { ColorAnimation { duration: K.Estilo.dur(K.Estilo.rapida) } }
           }
@@ -357,7 +357,7 @@ Item {
             text: bb.glifo
             color: lateral.bar.foreground
             font.family: lateral.bar.fontFamily
-            font.pixelSize: 15
+            font.pixelSize: 17
           }
           Rectangle {
             visible: bb.numero > 0
@@ -386,8 +386,8 @@ Item {
         Rectangle {
           id: botonMenu
           anchors { top: parent.top; topMargin: 8; horizontalCenter: parent.horizontalCenter }
-          width: 28; height: columnaBurbuja.implicitHeight
-          radius: 14
+          width: 32; height: columnaBurbuja.implicitHeight
+          radius: 16
           color: K.Estilo.rellenoHover
           Column {
             id: columnaBurbuja
@@ -459,7 +459,7 @@ Item {
           anchors { bottom: separador.top; bottomMargin: 6; horizontalCenter: parent.horizontalCenter }
           width: lateral.grosor
           readonly property int n: lateral.appsAbiertas.length
-          readonly property real natural: n * 30 + Math.max(0, n - 1) * 2
+          readonly property real natural: n * 36 + Math.max(0, n - 1) * 2
           // La canción se queda con al menos 70 px; si las apps no caben, se recorren con flechitas
           readonly property real disponible: Math.max(64, contenido.espacioMedio - (zonaCancion.visible ? 82 : 0))
           readonly property bool desborda: natural > disponible
@@ -516,10 +516,10 @@ Item {
                 for (var i = 0; i < modelData.ventanas.length; i++) if (modelData.ventanas[i].activated) return true
                 return false
               }
-              width: lateral.grosor; height: 30
+              width: lateral.grosor; height: 36
               Rectangle {
                 anchors.centerIn: parent
-                width: 28; height: 28; radius: 8
+                width: 34; height: 34; radius: 10
                 color: appArea.containsMouse ? K.Estilo.rellenoFuerte : (app.activa ? K.Estilo.rellenoHover : "transparent")
               }
               // Marca de la app enfocada, pegada a la orilla
@@ -532,8 +532,8 @@ Item {
               }
               Image {
                 anchors.centerIn: parent
-                width: 22; height: 22
-                sourceSize: Qt.size(44, 44)
+                width: 27; height: 27
+                sourceSize: Qt.size(54, 54)
                 // Los mismos iconos grises del tema que usa el dock (~/.local/share/icons primero)
                 source: lateral.iconoGris([app.modelData.icono, app.modelData.id])
                 smooth: true
@@ -581,8 +581,8 @@ Item {
         Rectangle {
           visible: iconos.height > 0
           anchors { top: iconos.top; topMargin: -4; bottom: iconos.bottom; bottomMargin: -4; horizontalCenter: parent.horizontalCenter }
-          width: 28
-          radius: 14
+          width: 32
+          radius: 16
           color: K.Estilo.rellenoHover
         }
 
@@ -616,8 +616,8 @@ Item {
               // Bolita que se ilumina al pasar el cursor (como en las apps)
               Rectangle {
                 anchors.centerIn: parent
-                width: 26; height: Math.min(26, parent.height)
-                radius: 13
+                width: 30; height: Math.min(30, parent.height)
+                radius: 15
                 color: sobreCelda.hovered && celda.height > 0 ? K.Estilo.rellenoFuerte : "transparent"
                 Behavior on color { ColorAnimation { duration: K.Estilo.dur(K.Estilo.rapida) } }
               }
